@@ -7,7 +7,7 @@ The lint rules of [Ruby Spins](https://rubyspins.org) projects, and one command 
 ```ruby
 # Gemfile
 group :lint do
-  gem "spin-lint", "~> 0.1", require: false
+  gem "spin-lint", "~> 0.2", require: false
 end
 ```
 
