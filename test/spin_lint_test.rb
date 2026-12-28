@@ -106,6 +106,18 @@ class SpinLintTest < Minitest::Test
     end
   end
 
+  def test_every_linter_skips_what_rubocop_excludes
+    in_project("") do
+      FileUtils.mkdir_p("stock/bin")
+      File.write("stock/bin/run", "#!/bin/sh\ncd $1\n")
+      before = run_lint.first
+      File.write(".rubocop.yml", "AllCops:\n  Exclude: [stock/**/*]\n", mode: "a")
+
+      assert_includes before, "== shellcheck"
+      refute_includes run_lint.first, "== shellcheck"
+    end
+  end
+
   def test_a_missing_tool_fails_only_in_ci
     in_project("") do
       File.write("run.sh", "#!/bin/sh\necho hi\n")

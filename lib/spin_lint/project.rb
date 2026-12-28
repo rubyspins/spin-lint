@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "yaml"
 
 module SpinLint
   # The files of the current directory that each linter checks.
@@ -23,8 +24,13 @@ module SpinLint
 
     def files
       @files ||= Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard").first
-        .split("\0").grep_v(OTHERS).select { |path| File.file?(path) }
+        .split("\0").grep_v(OTHERS).select { |path| File.file?(path) && !excluded?(path) }
     end
+
+    # The project's own Exclude list for RuboCop counts for every linter.
+    def excluded?(path) = excludes.any? { |glob| File.fnmatch?(glob, path, File::FNM_PATHNAME | File::FNM_DOTMATCH) }
+
+    def excludes = @excludes ||= (File.file?(".rubocop.yml") && YAML.load_file(".rubocop.yml").dig("AllCops", "Exclude")) || []
 
     def shell_script?(path) = File.open(path, "rb") { |file| file.gets.to_s.match?(SHELL) }
   end
