@@ -65,7 +65,19 @@ Style/NumericPredicate:
   Enabled: false # Spinel types `x > 0` directly; `positive?` is a call
 Style/ZeroLengthPredicate:
   Enabled: false
+Style/ComparableBetween:
+  Enabled: false # a call; `min <= x && x <= max` is typed directly
+Style/MinMaxComparison:
+  Enabled: false # `[a, b].max` allocates
+Style/BitwisePredicate:
+  Enabled: false
 Style/SafeNavigationChainLength:
+  Enabled: false
+Style/OneClassPerFile:
+  Enabled: false # small related classes read best together
+Style/FetchEnvVar:
+  Enabled: false # `ENV["X"]` is an optional setting, `ENV.fetch` a required one
+Style/FormatStringToken:
   Enabled: false
 Style/MixinUsage:
   Exclude: [spec/**/*, test/**/*] # a spec file is a program of its own, and its helpers go to every example

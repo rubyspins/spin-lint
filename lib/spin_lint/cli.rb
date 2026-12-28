@@ -10,6 +10,8 @@ module SpinLint
       spin-lint -a        let RuboCop fix what it safely can, then check
       spin-lint --todo    put what is left into .rubocop_todo.yml and .reek_todo.yml
     TEXT
+    # For shellcheck itself and the one actionlint runs.
+    SHELLCHECK = { "SHELLCHECK_OPTS" => "--severity=warning" }.freeze
     HERB = "@herb-tools/linter@0.12.0"
     TODO_FLAGS = %w[--auto-gen-config --auto-gen-only-exclude --exclude-limit 10000 --no-offense-counts --no-auto-gen-timestamp].freeze
 
@@ -59,7 +61,7 @@ module SpinLint
       return if files.empty?
 
       if Tools.installed?(tool)
-        step(label) { system(tool, *flags, *files) }
+        step(label) { system(SHELLCHECK, tool, *flags, *files) }
       elsif ENV["CI"]
         step(label) { puts "#{tool} is not installed" }
       else
