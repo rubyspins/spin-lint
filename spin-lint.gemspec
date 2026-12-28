@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require_relative "lib/spin_lint/version"
+
+Gem::Specification.new do |spec|
+  spec.name = "spin-lint"
+  spec.version = SpinLint::VERSION
+  spec.authors = ["Ruby Spins contributors"]
+  spec.homepage = "https://github.com/rubyspins/spin-lint"
+  spec.summary = "The lint rules of Ruby Spins projects, and one command to check them."
+  spec.description = "Shared RuboCop, reek and Civet clint rules, with a command that also runs shellcheck, actionlint and herb where they apply."
+  spec.license = "MIT"
+  spec.metadata = {
+    "changelog_uri" => "#{spec.homepage}/blob/main/CHANGELOG.md",
+    "source_code_uri" => spec.homepage,
+    "rubygems_mfa_required" => "true"
+  }
+  spec.required_ruby_version = ">= 3.2"
+
+  spec.files = Dir.glob("{lib,exe,config}/**/*", base: __dir__).select { |path| File.file?(File.join(__dir__, path)) } +
+               %w[CHANGELOG.md LICENSE README.md]
+  spec.bindir = "exe"
+  spec.executables = ["spin-lint"]
+
+  spec.add_dependency "debride", "~> 1.13"
+  spec.add_dependency "flay", "~> 2.13"
+  spec.add_dependency "reek", "~> 6.5"
+  # A new minor version brings new rules (NewCops), so each one is a spin-lint release.
+  spec.add_dependency "rubocop", "~> 1.93.0"
+  spec.add_dependency "rubocop-performance", "~> 1.27.0"
+end

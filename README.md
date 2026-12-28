@@ -1,0 +1,63 @@
+# spin-lint
+
+The lint rules of [Ruby Spins](https://rubyspins.org) projects, and one command to check them. It is a development tool for CRuby; the code it checks may run on Spinel too.
+
+## Use
+
+```ruby
+# Gemfile
+group :lint do
+  gem "spin-lint", "~> 0.1", require: false
+end
+```
+
+```yaml
+# .rubocop.yml
+inherit_gem:
+  spin-lint: config/rubocop.yml
+inherit_mode:
+  merge: [Exclude]
+```
+
+RuboCop reads the Ruby version from the gemspec or `.ruby-version`. A project with neither sets `AllCops: TargetRubyVersion`.
+
+```sh
+bundle exec spin-lint          # check
+bundle exec spin-lint -a       # let RuboCop fix what it safely can, then check
+bundle exec spin-lint --todo   # accept what is left for now
+```
+
+| Linter | Checks | Needs |
+| --- | --- | --- |
+| RuboCop, reek | Ruby | nothing |
+| flay, debride | duplication and unused methods; hints only | nothing |
+| shellcheck | shell scripts | `shellcheck` |
+| actionlint | `.github/workflows` | `actionlint` |
+| herb | `.html.erb` templates | `npx` |
+| clint | that each `clint.config.json` has the [shared rules](config/clint.config.json) | nothing |
+
+A linter with nothing to check doesn't run. One that isn't installed is skipped, but fails when `CI` is set.
+
+A project's own reek rules go in `.reek.yml`. `--todo` writes `.rubocop_todo.yml` and `.reek_todo.yml`; they should only shrink.
+
+## Style
+
+```ruby
+module Users
+  extend self # or def self.find; not module_function
+
+  def find(id) = DB.first({ id:, active: true })
+
+  def name(user)
+    return "Guest" if user.nil?
+
+    user[:name]
+  end
+end
+```
+
+Double quotes, 150 columns, no trailing commas, parentheses as you like. Methods have up to 15 lines. The rest is in [config/rubocop.yml](config/rubocop.yml).
+
+## License
+
+MIT

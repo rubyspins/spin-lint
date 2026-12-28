@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "open3"
+require "tmpdir"
+require_relative "../lib/spin_lint"
+
+class SpinLintTest < Minitest::Test
+  EXE = File.expand_path("../exe/spin-lint", __dir__)
+  ROOT = File.expand_path("..", __dir__)
+  HEAD = "# frozen_string_literal: true\n\n"
+
+  REFUSED = {
+    "Layout/SpaceInsideHashLiteralBraces" => "OPTIONS = {a: 1}\n",
+    "Style/StringLiterals" => "NAME = 'sample'\n",
+    "Style/ModuleFunction" => "module Sample\n  module_function\n\n  def name = 1\nend\n",
+    "Style/TrailingCommaInArrayLiteral" => "LIST = [\n  1,\n  2,\n]\n",
+    "Style/TrailingCommaInHashLiteral" => "LIST = {\n  a: 1,\n  b: 2,\n}\n",
+    "Style/IfUnlessModifier" => "if ARGV.empty?\n  puts 1\nend\n",
+    "Style/EndlessMethod" => "def name\n  1\nend\n",
+    "Style/HashSyntax" => "id = 1\np({ id: id })\n"
+  }.freeze
+
+  def test_accepts_the_house_style
+    code = <<~RUBY
+      module Sample
+        extend self
+
+        def name = "sample"
+        def self.pair(id, name) = { id:, name: }
+
+        def pick(list)
+          return if list.empty?
+
+          list.first
+        end
+      end
+    RUBY
+    out, status = lint(code)
+
+    assert_equal 0, status, out
+    assert_includes out, "spin-lint: ok"
+  end
+
+  def test_refuses_the_rest
+    in_project("") do
+      REFUSED.each_with_index { |(_, code), i| File.write("lib/refused#{i}.rb", HEAD + code) }
+      File.write("lib/unfrozen.rb", "puts 1\n")
+      out, status = run_lint
+
+      assert_equal 1, status
+      REFUSED.each_with_index { |(cop, _), i| assert_match(/refused#{i}\.rb:.*#{cop}/, out) }
+      assert_match(%r{unfrozen\.rb:.*Style/FrozenStringLiteralComment}, out)
+    end
+  end
+
+  def test_fixes_what_it_safely_can
+    in_project("NAME = 'sample'\n") do
+      _, status = run_lint("-a")
+
+      assert_equal 0, status
+      assert_equal "#{HEAD}NAME = \"sample\"\n", File.read("lib/sample.rb")
+    end
+  end
+
+  def test_todo_accepts_what_is_there_but_nothing_new
+    smelly = "class Sample\n  def pick(flag = true) = flag ? 1 : 2\nend\n"
+    in_project(smelly) do
+      File.write(".rubocop.yml", "inherit_mode:\n  merge: [Exclude]\n", mode: "a")
+      _, before = run_lint
+      run_lint("--todo")
+      out, after = run_lint
+
+      assert_equal [1, 0], [before, after], out
+      assert_includes File.read(".reek_todo.yml"), "Sample#pick"
+      File.write("lib/other.rb", HEAD + smelly.sub("Sample", "Other"))
+
+      assert_equal 1, run_lint.last
+    end
+  end
+
+  def test_own_reek_rules_are_added_to_the_shared_ones
+    in_project("") do
+      File.write(".reek.yml", "detectors:\n  LongParameterList:\n    exclude: [Sample]\n")
+
+      assert_equal({ "max_params" => 5, "exclude" => ["Sample"] }, SpinLint::ReekConfig.new.to_h["detectors"]["LongParameterList"])
+    end
+  end
+
+  def test_a_missing_tool_fails_only_in_ci
+    in_project("") do
+      File.write("run.sh", "#!/bin/sh\necho hi\n")
+      git = File.dirname(`which git`.strip)
+      Dir.mkdir("path")
+      File.symlink(File.join(git, "git"), "path/git")
+      path = File.join(Dir.pwd, "path")
+
+      assert_equal 0, run_lint(env: { "PATH" => path, "CI" => nil }).last
+      out, status = run_lint(env: { "PATH" => path, "CI" => "true" })
+
+      assert_equal 1, status
+      assert_includes out, "shellcheck is not installed"
+    end
+  end
+
+  def test_clint_configs_keep_the_shared_rules
+    in_project("") do
+      shared = File.read(File.join(ROOT, "config/clint.config.json"))
+      File.write("clint.config.json", shared)
+
+      assert_equal 0, run_lint.last
+      File.write("clint.config.json", shared.sub('"error"', '"off"'))
+
+      assert_includes run_lint.first, "not the shared rules: clint.config.json"
+    end
+  end
+
+  private
+
+  def lint(code) = in_project(code) { run_lint }
+
+  def in_project(code)
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        system("git", "init", "-q")
+        Dir.mkdir("lib")
+        File.write("lib/sample.rb", HEAD + (code.empty? ? "puts 1\n" : code))
+        File.write(".rubocop.yml", "inherit_from: #{ROOT}/config/rubocop.yml\n")
+        File.write(".ruby-version", "4.0\n")
+        yield
+      end
+    end
+  end
+
+  def run_lint(*, env: {})
+    out, status = Open3.capture2e(env, RbConfig.ruby, EXE, *)
+    [out, status.exitstatus]
+  end
+end

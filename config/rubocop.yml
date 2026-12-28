@@ -1,0 +1,138 @@
+# The Ruby rules of every Ruby Spins project. A project's .rubocop.yml inherits them and adds only what differs.
+# Rules that suggest what Spinel refuses are off. RuboCop takes the Ruby version from the project's gemspec or .ruby-version.
+plugins:
+  - rubocop-performance
+
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - build/**/*
+    - dist/**/*
+    - node_modules/**/*
+    - pkg/**/*
+    - vendor/**/*
+    - .spinel/**/* # CI builds the compiler there
+    - .worktrees/**/*
+
+# Parentheses are a choice per call: neither asked for nor against.
+Style/MethodCallWithArgsParentheses:
+  Enabled: false
+Style/MethodCallWithoutArgsParentheses:
+  Enabled: true
+
+# `class << self` for one reader is longer than the method.
+Style/TrivialAccessors:
+  IgnoreClassMethods: true
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+Style/Documentation:
+  Enabled: false
+Style/MutableConstant:
+  Enabled: false # literals are frozen; it would add .freeze to every String
+Style/StringConcatenation:
+  Mode: conservative
+# Each suggests what costs an allocation per call or what Spinel may not compile.
+Style/MultipleComparison:
+  Enabled: false
+Style/ArgumentsForwarding:
+  Enabled: false
+Style/ExplicitBlockArgument:
+  Enabled: false
+# `def self.name` is fine too; `module_function` is not.
+Style/ModuleFunction:
+  EnforcedStyle: extend_self
+Style/AccessorGrouping:
+  Enabled: false
+Style/ClassAndModuleChildren:
+  Enabled: false
+Style/TrailingCommaInHashLiteral:
+  EnforcedStyleForMultiline: no_comma
+Style/TrailingCommaInArrayLiteral:
+  EnforcedStyleForMultiline: no_comma
+Style/IfUnlessModifier:
+  Enabled: true
+Style/GuardClause:
+  Enabled: true
+Style/EndlessMethod:
+  EnforcedStyle: require_single_line
+Style/HashSyntax:
+  EnforcedShorthandSyntax: always
+Style/NumericPredicate:
+  Enabled: false # Spinel types `x > 0` directly; `positive?` is a call
+Style/ZeroLengthPredicate:
+  Enabled: false
+Style/SafeNavigationChainLength:
+  Enabled: false
+Style/MixinUsage:
+  Exclude: [spec/**/*, test/**/*] # a spec file is a program of its own, and its helpers go to every example
+Style/OpenStructUse:
+  Enabled: true
+Style/GlobalVars:
+  Enabled: true
+
+Layout/LineLength:
+  Max: 150
+  Exclude: [spec/**/*, test/**/*]
+  AllowedPatterns:
+    - '\A\s*#' # comments wrap where they read best
+    - '"\s*\\\z' # strings continued across lines
+Layout/SpaceInsideHashLiteralBraces:
+  EnforcedStyle: space
+Layout/HashAlignment:
+  Enabled: false
+Layout/FirstHashElementIndentation:
+  EnforcedStyle: consistent
+Layout/MultilineMethodCallIndentation:
+  EnforcedStyle: indented
+Layout/ArgumentAlignment:
+  EnforcedStyle: with_fixed_indentation
+Layout/LineEndStringConcatenationIndentation:
+  Enabled: false
+Layout/EmptyLineAfterGuardClause:
+  Enabled: true # a blank line after anything that leaves early
+
+Naming/MethodParameterName:
+  AllowedNames: [id, io, db, ip, to, as, n, a, b, x, y, s]
+Naming/PredicateMethod:
+  Enabled: false
+Naming/VariableNumber:
+  Enabled: false
+
+# Short methods: split into private helpers.
+Metrics/MethodLength:
+  Exclude: [spec/**/*, test/**/*]
+  Max: 15
+  CountAsOne: [array, hash, heredoc, method_call]
+Metrics/AbcSize:
+  Exclude: [spec/**/*, test/**/*]
+  Max: 25
+Metrics/CyclomaticComplexity:
+  Exclude: [spec/**/*, test/**/*]
+  Max: 8
+Metrics/PerceivedComplexity:
+  Exclude: [spec/**/*, test/**/*]
+  Max: 9
+Metrics/ParameterLists:
+  Max: 6
+  CountKeywordArgs: false
+Metrics/BlockLength:
+  Enabled: false # route and test blocks
+Metrics/ClassLength:
+  Enabled: false
+Metrics/ModuleLength:
+  Enabled: false
+
+# Paren-free calls: braces bind to the nearest call, and operator precedence is Ruby's.
+Lint/AmbiguousBlockAssociation:
+  Enabled: false
+Lint/AmbiguousOperatorPrecedence:
+  Enabled: false
+Lint/MissingSuper:
+  Enabled: false
+# Takes the caches' fetch(id, key) { } for Hash#fetch with a default.
+Lint/UselessDefaultValueArgument:
+  Enabled: false
