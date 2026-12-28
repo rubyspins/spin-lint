@@ -57,7 +57,7 @@ module Users
 end
 ```
 
-String literals are frozen, as Spinel compiles them. Only the files in the gemspec need the comment for it. Tests, scripts and apps run Ruby with `--enable-frozen-string-literal` instead, and `spin-lint -a` removes the comment from a gem's other files.
+String literals are frozen, as Spinel compiles them. Only the files in the gemspec need the comment for it. Tests, scripts and apps run Ruby with `--enable-frozen-string-literal` instead, and `spin-lint -a` removes the comment from a gem's other files. `examples/` and `templates/` are left alone.
 
 Double quotes, 150 columns, no trailing commas, parentheses as you like. Methods have up to 15 lines. The rest is in [config/rubocop.yml](config/rubocop.yml).
 

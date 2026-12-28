@@ -83,6 +83,19 @@ class SpinLintTest < Minitest::Test
     end
   end
 
+  def test_samples_may_have_the_comment_or_not
+    in_gem do
+      run_lint("-a")
+      Dir.mkdir("examples")
+      File.write("examples/with.rb", "#{HEAD}puts 1\n")
+      File.write("examples/without.rb", "puts 1\n")
+      out, status = run_lint
+
+      assert_equal 0, status
+      refute_includes out, "frozen literals"
+    end
+  end
+
   def test_an_app_needs_no_comment
     in_project("") do
       File.write("lib/bare.rb", "puts 1\n")

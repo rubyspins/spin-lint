@@ -5,12 +5,14 @@ module SpinLint
   # freeze literals. The gem's other files run with --enable-frozen-string-literal and need none.
   class FrozenLiterals
     COMMENT = "# frozen_string_literal: true"
+    # Code to copy into a project of one's own, which decides for itself.
+    SAMPLES = %r{\A(?:examples|templates)/}
     PATTERN = /^#{COMMENT}\n\n?/
 
     # ruby: the files RuboCop checks. specs: the project's gemspecs; an app has none.
     def initialize(ruby, specs = Dir["*.gemspec"])
       shipped = specs.flat_map { |path| (Gem::Specification.load(path) or raise Error, "can't load #{path}").files }
-      @shipped, @others = specs.empty? ? [[], []] : ruby.partition { |path| shipped.include?(path) }
+      @shipped, @others = specs.empty? ? [[], []] : ruby.grep_v(SAMPLES).partition { |path| shipped.include?(path) }
     end
 
     def missing = @shipped.reject { |path| comment?(path) }
