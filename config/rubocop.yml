@@ -107,8 +107,13 @@ Layout/LineEndStringConcatenationIndentation:
 Layout/EmptyLineAfterGuardClause:
   Enabled: true # a blank line after anything that leaves early
 
+# The hyphenated require spellings `gem "spin-road"` and spin use.
+Naming/FileName:
+  Exclude: [spin-*.rb, lib/spin-*.rb]
 Naming/MethodParameterName:
   AllowedNames: [id, io, db, ip, to, as, n, a, b, x, y, s]
+Gemspec/DevelopmentDependencies:
+  Enabled: false # rbs stays in the gemspec, as in spin-gem-template
 Naming/PredicateMethod:
   Enabled: false
 Naming/VariableNumber:
