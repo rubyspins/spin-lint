@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require "minitest/autorun"
 require "open3"
 require "tmpdir"
@@ -46,12 +44,10 @@ class SpinLintTest < Minitest::Test
   def test_refuses_the_rest
     in_project("") do
       REFUSED.each_with_index { |(_, code), i| File.write("lib/refused#{i}.rb", HEAD + code) }
-      File.write("lib/unfrozen.rb", "puts 1\n")
       out, status = run_lint
 
       assert_equal 1, status
       REFUSED.each_with_index { |(cop, _), i| assert_match(/refused#{i}\.rb:.*#{cop}/, out) }
-      assert_match(%r{unfrozen\.rb:.*Style/FrozenStringLiteralComment}, out)
     end
   end
 
@@ -61,6 +57,50 @@ class SpinLintTest < Minitest::Test
 
       assert_equal 0, status
       assert_equal "#{HEAD}NAME = \"sample\"\n", File.read("lib/sample.rb")
+    end
+  end
+
+  def test_only_shipped_files_need_the_frozen_literal_comment
+    in_gem do
+      out, status = run_lint
+
+      assert_equal 1, status
+      assert_match(%r{no # frozen_string_literal: true in exe/run, lib/bare\.rb$}, out)
+      assert_match(%r{-a removes it: test/sample_test\.rb$}, out)
+      assert_equal 0, run_lint("-a").last
+      assert_equal "#!/usr/bin/env ruby\n#{HEAD}puts 1\n", File.read("exe/run")
+      assert_equal "#{HEAD}puts 1\n", File.read("lib/bare.rb")
+      assert_equal "puts 1\n", File.read("test/sample_test.rb")
+      refute_includes run_lint.first, "frozen literals"
+    end
+  end
+
+  def test_the_comment_does_not_fail_a_file_that_is_not_shipped
+    in_gem do
+      File.delete("exe/run", "lib/bare.rb")
+
+      assert_equal 0, run_lint.last
+    end
+  end
+
+  def test_samples_may_have_the_comment_or_not
+    in_gem do
+      run_lint("-a")
+      Dir.mkdir("examples")
+      File.write("examples/with.rb", "#{HEAD}puts 1\n")
+      File.write("examples/without.rb", "puts 1\n")
+      out, status = run_lint
+
+      assert_equal 0, status
+      refute_includes out, "frozen literals"
+    end
+  end
+
+  def test_an_app_needs_no_comment
+    in_project("") do
+      File.write("lib/bare.rb", "puts 1\n")
+
+      assert_equal 0, run_lint.last
     end
   end
 
@@ -170,6 +210,29 @@ class SpinLintTest < Minitest::Test
         File.write(".ruby-version", "4.0\n")
         yield
       end
+    end
+  end
+
+  # Ships lib/ and exe/. Two files lack the comment, and the test has one it doesn't need.
+  def in_gem
+    in_project("") do
+      %w[exe test].each { |dir| Dir.mkdir(dir) }
+      File.write("exe/run", "#!/usr/bin/env ruby\nputs 1\n")
+      File.chmod(0o755, "exe/run")
+      File.write("lib/bare.rb", "puts 1\n")
+      File.write("test/sample_test.rb", "#{HEAD}puts 1\n")
+      File.write("sample.gemspec", <<~RUBY)
+        Gem::Specification.new do |spec|
+          spec.name = "sample"
+          spec.version = "1.0.0"
+          spec.authors = ["x"]
+          spec.summary = "x"
+          spec.required_ruby_version = ">= 3.2"
+          spec.metadata = { "rubygems_mfa_required" => "true" }
+          spec.files = Dir["{lib,exe}/**/*"]
+        end
+      RUBY
+      yield
     end
   end
 

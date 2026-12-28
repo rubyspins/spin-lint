@@ -7,7 +7,7 @@ module SpinLint
   class CLI
     USAGE = <<~TEXT
       spin-lint           check the project in the current directory
-      spin-lint -a        let RuboCop fix what it safely can, then check
+      spin-lint -a        fix what is safe to fix, then check
       spin-lint --todo    put what is left into .rubocop_todo.yml and .reek_todo.yml
     TEXT
     # For shellcheck itself and the one actionlint runs.
@@ -48,6 +48,7 @@ module SpinLint
     end
 
     def ruby
+      frozen_literals
       step("rubocop") { Tools.run("rubocop", *@args) }
       code = @project.code
       return if code.empty?
@@ -56,6 +57,15 @@ module SpinLint
       # Duplication and unused methods are hints: they never fail.
       report("flay") { Tools.run("flay", "-m", "25", *code) }
       report("debride") { puts Tools.capture("debride", *code).lines.grep(/\S/).first(60) }
+    end
+
+    def frozen_literals
+      literals = FrozenLiterals.new(@project.ruby)
+      literals.fix if @args == ["-a"]
+      missing = literals.missing
+      unneeded = literals.unneeded
+      step("frozen literals") { puts "no #{FrozenLiterals::COMMENT} in #{missing.join(", ")}" } if missing.any?
+      report("frozen literals") { puts "only shipped files need the comment, -a removes it: #{unneeded.join(", ")}" } if unneeded.any?
     end
 
     def external(tool, files, *flags, label: tool)
