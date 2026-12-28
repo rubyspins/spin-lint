@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   }
   spec.required_ruby_version = ">= 3.2"
 
-  spec.files = Dir.glob("{lib,exe,config}/**/*", base: __dir__).select { |path| File.file?(File.join(__dir__, path)) } +
+  spec.files = Dir.glob("{lib,exe,config}/**/*", File::FNM_DOTMATCH, base: __dir__).select { |path| File.file?(File.join(__dir__, path)) } +
                %w[CHANGELOG.md LICENSE README.md]
   spec.bindir = "exe"
   spec.executables = ["spin-lint"]

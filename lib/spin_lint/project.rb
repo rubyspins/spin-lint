@@ -15,7 +15,8 @@ module SpinLint
     def code = ruby.grep(/\.rb\z/).grep_v(%r{(?:\A|/)(?:spec|test)/})
     def shell = files.select { |path| path.match?(/\.(?:ba)?sh\z/) || (File.extname(path).empty? && shell_script?(path)) }
     def workflows = files.grep(%r{\A\.github/workflows/[^/]+\.ya?ml\z})
-    def templates = files.grep(/\.html\.erb\z/)
+    # Not .js.erb or .txt.erb.
+    def templates = files.grep(%r{(?:\A|/)[^/.]+(?:\.html)?\.erb\z})
     def clint_configs = files.grep(%r{(?:\A|/)clint\.config\.json\z})
 
     private

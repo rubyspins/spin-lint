@@ -41,7 +41,7 @@ module SpinLint
       ruby unless @project.ruby.empty?
       external("shellcheck", @project.shell)
       external("actionlint", @project.workflows)
-      external("npx", @project.templates, "--yes", HERB, label: "herb")
+      external("npx", @project.templates, "--yes", HERB, *herb_flags, label: "herb")
       clint
       puts @failed.empty? ? "spin-lint: ok" : "spin-lint: failed: #{@failed.join(", ")}"
       @failed.empty? ? 0 : 1
@@ -68,6 +68,12 @@ module SpinLint
       else
         report(label) { puts "skipped: #{tool} is not installed" }
       end
+    end
+
+    # --force: herb skips templates named show.erb.
+    def herb_flags
+      own = File.file?(".herb.yml")
+      ["--force", "--log-level", "error", "--no-timing", *(["-c", File.join(CONFIG, "herb/.herb.yml")] unless own)]
     end
 
     # clint has no shared configs, so each project's copy must keep these rules.

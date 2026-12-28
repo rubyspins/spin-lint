@@ -33,12 +33,12 @@ bundle exec spin-lint --todo   # accept what is left for now
 | flay, debride | duplication and unused methods; hints only | nothing |
 | shellcheck | shell scripts | `shellcheck` |
 | actionlint | `.github/workflows` | `actionlint` |
-| herb | `.html.erb` templates | `npx` |
+| herb | `.erb` and `.html.erb` templates | `npx` |
 | clint | that each `clint.config.json` has the [shared rules](config/clint.config.json) | nothing |
 
 A linter with nothing to check doesn't run. One that isn't installed is skipped, but fails when `CI` is set.
 
-A project's own reek rules go in `.reek.yml`. `--todo` writes `.rubocop_todo.yml` and `.reek_todo.yml`; they should only shrink.
+A project's own reek rules go in `.reek.yml`, on top of the shared ones. Its own `.herb.yml` replaces the [shared one](config/herb/.herb.yml). `--todo` writes `.rubocop_todo.yml` and `.reek_todo.yml`; they should only shrink.
 
 ## Style
 
