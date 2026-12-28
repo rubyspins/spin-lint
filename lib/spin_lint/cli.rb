@@ -13,6 +13,7 @@ module SpinLint
     # For shellcheck itself and the one actionlint runs.
     SHELLCHECK = { "SHELLCHECK_OPTS" => "--severity=warning" }.freeze
     HERB = "@herb-tools/linter@0.12.0"
+    REEK = %w[--force-exclusion -c].freeze # exclude_paths counts for files given by name too
     TODO_FLAGS = %w[--auto-gen-config --auto-gen-only-exclude --exclude-limit 10000 --no-offense-counts --no-auto-gen-timestamp].freeze
 
     def initialize(args)
@@ -51,7 +52,7 @@ module SpinLint
       code = @project.code
       return if code.empty?
 
-      step("reek") { ReekConfig.new.with_file { |config| Tools.run("reek", "-c", config, *code) } }
+      step("reek") { ReekConfig.new.with_file { |config| Tools.run("reek", *REEK, config, *code) } }
       # Duplication and unused methods are hints: they never fail.
       report("flay") { Tools.run("flay", "-m", "25", *code) }
       report("debride") { puts Tools.capture("debride", *code).lines.grep(/\S/).first(60) }
@@ -82,7 +83,7 @@ module SpinLint
       return 0 if code.empty?
 
       ReekConfig.new([ReekConfig::OWN]).with_file do |config|
-        ReekConfig.write_todo(JSON.parse(Tools.capture("reek", "-c", config, "--format", "json", *code)))
+        ReekConfig.write_todo(JSON.parse(Tools.capture("reek", "--format", "json", *REEK, config, *code)))
       end
       0
     end

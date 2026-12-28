@@ -5,6 +5,7 @@ require "open3"
 module SpinLint
   # The files of the current directory that each linter checks.
   class Project
+    OTHERS = %r{(?:\A|/)(?:vendor|node_modules)/} # CI installs gems into vendor/bundle
     SHELL = /\A#!.*\b(?:ba|da)?sh\b/
 
     # What RuboCop would check, so its Exclude list counts for reek, flay and debride too.
@@ -21,7 +22,7 @@ module SpinLint
 
     def files
       @files ||= Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard").first
-        .split("\0").select { |path| File.file?(path) }
+        .split("\0").grep_v(OTHERS).select { |path| File.file?(path) }
     end
 
     def shell_script?(path) = File.open(path, "rb") { |file| file.gets.to_s.match?(SHELL) }

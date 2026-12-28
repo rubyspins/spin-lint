@@ -87,6 +87,25 @@ class SpinLintTest < Minitest::Test
     end
   end
 
+  def test_reek_skips_excluded_paths
+    in_project("module Sample\n  def self.pick(flag = true) = flag\nend\n") do
+      File.write(".rubocop.yml", "Style/OptionalBooleanParameter:\n  Enabled: false\n", mode: "a")
+      before = run_lint.last
+      File.write(".reek.yml", "exclude_paths: [lib]\n")
+
+      assert_equal [1, 0], [before, run_lint.last]
+    end
+  end
+
+  def test_skips_vendored_files
+    in_project("") do
+      FileUtils.mkdir_p("vendor/bundle")
+      File.write("vendor/bundle/run.sh", "#!/bin/sh\ncd $1\n")
+
+      refute_includes run_lint.first, "shellcheck"
+    end
+  end
+
   def test_a_missing_tool_fails_only_in_ci
     in_project("") do
       File.write("run.sh", "#!/bin/sh\necho hi\n")
