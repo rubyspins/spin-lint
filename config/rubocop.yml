@@ -88,10 +88,15 @@ Style/GlobalVars:
 
 Layout/LineLength:
   Max: 150
+  AllowRBSInlineAnnotation: true
   Exclude: [spec/**/*, test/**/*]
   AllowedPatterns:
     - '\A\s*#' # comments wrap where they read best
     - '"\s*\\\z' # strings continued across lines
+# `#: (Integer) -> Integer` is a signature, which Spinel reads.
+Layout/LeadingCommentSpace:
+  AllowRBSInlineAnnotation: true
+  AllowSteepAnnotation: true
 Layout/SpaceInsideHashLiteralBraces:
   EnforcedStyle: space
 Layout/HashAlignment:

@@ -36,6 +36,7 @@ class SpinLintTest < Minitest::Test
         end
       end
     RUBY
+    code = code.sub("  def pick", "  #: (Array[Integer]) -> Integer?\n  def pick")
     out, status = lint(code)
 
     assert_equal 0, status, out
@@ -60,6 +61,15 @@ class SpinLintTest < Minitest::Test
 
       assert_equal 0, status
       assert_equal "#{HEAD}NAME = \"sample\"\n", File.read("lib/sample.rb")
+    end
+  end
+
+  def test_fixing_keeps_inline_signatures
+    code = "module Sample\n  #: (Integer) -> Integer\n  def self.pick(id) = id\nend\n"
+    in_project(code) do
+      run_lint("-a")
+
+      assert_equal HEAD + code, File.read("lib/sample.rb")
     end
   end
 
