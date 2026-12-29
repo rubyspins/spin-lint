@@ -13,6 +13,9 @@ class SpinStrictTest < Minitest::Test
   INTEGER = "module Sample\n  def self.twice: (Integer x) -> Integer\nend\n".freeze
   LOOSE = "module Sample\n  def self.twice: (_Number x) -> _Number\nend\ninterface _Number\n  def +: (_Number) -> _Number\nend\n".freeze
 
+  # On CI the tests' own projects are no pull requests.
+  def setup = ENV.delete("GITHUB_BASE_REF")
+
   # Files: the library, its signatures, and the program that uses it.
   def project(lib, sig, app)
     Dir.mktmpdir do |dir|
@@ -158,6 +161,19 @@ class SpinStrictTest < Minitest::Test
       assert_refused(strict("--base", "main"), "[strict/removed]")
       File.write("lib/sample.rb", "# strict: false\n# strict: allow it holds any value\n#{TWICE}")
       assert_passes(strict("--base", "main"))
+    end
+  end
+
+  def test_a_value_from_a_library_is_converted_where_it_comes_in
+    Dir.mktmpdir do |library|
+      File.write(File.join(library, "rows.rb"), "module Rows\n  def self.first = [1, \"a\"][ARGV.size]\nend\n")
+      code = "module Sample\n  def self.show = text(Rows.first)\n  def self.text(x) = x.to_s\nend\n"
+      sig = "module Sample\n  def self.show: () -> String\n  def self.text: (_Any x) -> String\nend\ninterface _Any\nend\n"
+      project(HEAD + code, sig, "puts Sample.show\n") do
+        File.write("app.rb", "require \"rows\"\n#{File.read("app.rb")}")
+        out, status = Open3.capture2e(EXE, "app.rb", "--", "-I", library)
+        assert_refused([status.exitstatus, out], "It is already dynamic in the library. Convert it at lib/sample.rb:5")
+      end
     end
   end
 

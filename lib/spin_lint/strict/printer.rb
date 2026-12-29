@@ -4,6 +4,7 @@ module SpinLint
   module Strict
     # Writes a finding: rule, place, code, what happened, where it came from, and what to do.
     class Printer
+      FOREIGN = "It is already dynamic in the library. Convert it at"
       BOXED = "The compiler can't tell what this is called on. Convert or declare the receiver, or allow it with `# strict: allow REASON`."
 
       def initialize(sources) = @sources = sources
@@ -36,8 +37,16 @@ module SpinLint
       def chain(why)
         return if why.empty?
 
-        why.each { |hop| puts "  #{[place(hop), hop["role"], hop["rbs"], hop["note"]].compact.join(" ")}" }
+        own, library = split(why)
+        [*own, *library.first(1)].each { |hop| puts "  #{[place(hop), hop["role"], hop["rbs"], hop["note"]].compact.join(" ")}" }
         puts
+      end
+
+      # The steps in the project, then those from the first one in a library on. A step without a line is the compiler's own.
+      def split(why)
+        steps = why.reject { |hop| hop["line"] == 0 }
+        cut = steps.index { |hop| place(hop).to_s.start_with?("/") } || steps.size
+        [steps.first(cut), steps.drop(cut)]
       end
 
       def place(hop)
@@ -47,6 +56,9 @@ module SpinLint
 
       def advice(finding)
         return BOXED if finding.rule == DYNAMIC_CALL
+
+        own, library = split(finding.why)
+        return "#{FOREIGN} #{place(own.last).strip}, or declare the slot in sig/." if own.any? && library.any?
 
         notes = finding.why.map { |hop| hop["note"].to_s }.join(" ")
         _, text = ADVICE.find { |note, _| notes.match?(note) }
