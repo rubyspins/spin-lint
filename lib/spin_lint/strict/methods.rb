@@ -3,7 +3,7 @@
 module SpinLint
   module Strict
     # A method as written. owner is the class or module around it, "" at the top level.
-    Definition = Struct.new(:owner, :name, :singleton, :visibility, :node) do
+    Definition = Struct.new(:owner, :name, :singleton, :visibility, :node, :extended) do
       def full_name
         if owner.empty?
           name
@@ -35,6 +35,7 @@ module SpinLint
         @singleton = false
         @visibility = :public
         @hidden = []
+        @extended = []
       end
 
       # Methods of a private_constant are nobody's interface.
@@ -47,6 +48,7 @@ module SpinLint
 
       def hide
         @found.each do |method|
+          method.extended = @extended.include?(method.owner)
           method.visibility = :private if @hidden.any? { |owner| method.owner == owner || method.owner.start_with?("#{owner}::") }
         end
       end
@@ -80,10 +82,15 @@ module SpinLint
       def declaration(node, list)
         case node.name
         when *LEVELS then level(node.name, list)
+        when :extend then extend_self(list)
         when :private_class_method then change(list, :private, singleton: true)
         when :private_constant then @hidden.concat(names(list).map { |name| [*@owner, name].join("::") })
         when *ATTRIBUTES then attributes(node, list)
         end
+      end
+
+      def extend_self(list)
+        @extended << @owner.join("::") if !@singleton && list.any?(Prism::SelfNode)
       end
 
       def inside(name, kind = :module)

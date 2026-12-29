@@ -2,6 +2,7 @@ require "minitest/autorun"
 require "open3"
 require "tmpdir"
 require "fileutils"
+require_relative "../lib/spin_lint/strict"
 
 # Needs a compiler: SPINEL, or spinel on PATH.
 class SpinStrictTest < Minitest::Test
@@ -231,6 +232,92 @@ class SpinStrictTest < Minitest::Test
     code = "module Sample\n  def self.twice(x)\n    return x + x if block_given?\n\n    raise \"no block\"\n    yield x\n  end\nend\n"
     sig = "module Sample\n  def self.twice: (Integer x) { (Integer) -> Integer } -> Integer\nend\n"
     refute_includes check(HEAD + code, sig, "puts Sample.twice(1) { |n| n }\n").last, "not checked"
+  end
+
+  def test_the_todo_cannot_trade_an_old_finding_for_a_new_one
+    project(TWICE, LOOSE, MIXED) do
+      assert_passes(strict("--todo"))
+      git("init", "-q", "-b", "main")
+      commit
+      File.write("lib/sample.rb", TWICE.gsub("twice", "double"))
+      File.write("sig/sample.rbs", LOOSE.gsub("twice", "double"))
+      File.write("app.rb", File.read("app.rb").gsub("twice", "double"))
+      assert_passes(strict("--todo"))
+      assert_refused(strict("--base", "main"), "[strict/todo-grew]", "Sample.double")
+    end
+  end
+
+  def test_invalid_todo_is_a_configuration_error
+    project(TWICE, LOOSE, MIXED) do
+      ["- bad", "key: -1", "key: false", "["].each do |yaml|
+        File.write(".strict_todo.yml", yaml)
+        status, out = strict
+        assert_equal 2, status, out
+        assert_includes out, "spin-strict: .strict_todo.yml"
+      end
+    end
+  end
+
+  def test_an_instance_signature_does_not_cover_a_class_method
+    assert_refused(check(HEAD + TWICE, INTEGER.sub("self.", ""), ONE), "strict/missing-signature", "Sample.twice")
+  end
+
+  def test_extend_self_exposes_instance_methods_on_the_module
+    lib = TWICE.sub("def self.", "extend self\n  def ")
+    assert_passes(check(HEAD + lib, INTEGER, ONE))
+  end
+
+  def test_conflicting_switches_cannot_silently_disable_checks
+    assert_refused(check("# strict: false\n#{HEAD}#{TWICE}", INTEGER, ONE), "strict/invalid-comment")
+  end
+
+  def test_indented_directive_is_protected_by_base
+    project("  # strict: true\n#{TWICE}", INTEGER, ONE) do
+      git("init", "-q", "-b", "main")
+      commit
+      File.write("lib/sample.rb", TWICE)
+      assert_refused(strict("--base", "main"), "strict/removed")
+    end
+  end
+
+  def test_a_bad_entry_is_refused_in_either_order
+    project(HEAD + TWICE, LOOSE, ONE) do
+      File.write("mixed.rb", File.read("app.rb") + MIXED)
+      assert_refused(strict("mixed.rb"), "strict/dynamic-call")
+      File.write("app.rb", File.read("mixed.rb"))
+      File.write("mixed.rb", "require_relative \"lib/sample\"\n#{ONE}")
+      assert_refused(strict("mixed.rb"), "strict/dynamic-call")
+    end
+  end
+
+  def inferred_parameter(type, notes = [])
+    spot = { "file" => "lib/sample.rb", "line" => 5, "col" => 17 }
+    {
+      "types" => [spot.merge("kind" => "RequiredParameterNode", "rbs" => type)],
+      "diagnostics" => [spot.merge("slot" => "param", "param" => "x", "why" => notes)],
+      "codegen" => []
+    }
+  end
+
+  def test_one_entry_cannot_mask_a_widened_slot_in_another
+    project(HEAD + TWICE, LOOSE, ONE) do
+      sig = SpinLint::Strict::Signatures.new(["sig"])
+      [inferred_parameter("Array[Tea]"), inferred_parameter("untyped")].permutation do |entries|
+        findings = SpinLint::Strict::Checker.new(["lib/sample.rb"], sig, entries).findings
+        assert_equal ["error"], findings.map(&:status)
+      end
+    end
+  end
+
+  def test_an_unbound_parameter_does_not_hide_other_findings_in_the_method
+    project(HEAD + TWICE, LOOSE, ONE) do
+      sig = SpinLint::Strict::Signatures.new(["sig"])
+      idle = inferred_parameter("untyped", [{ "note" => "never bound" }])
+      idle["codegen"] << { "file" => "lib/sample.rb", "line" => 5, "col" => 22, "kind" => "CallNode", "name" => "+", "dispatch" => "boxed" }
+      active = inferred_parameter("Integer").merge("diagnostics" => [])
+      findings = SpinLint::Strict::Checker.new(["lib/sample.rb"], sig, [idle, active]).findings
+      assert_equal ["strict/dynamic-call"], findings.map(&:rule)
+    end
   end
 
   def test_report_and_suggest

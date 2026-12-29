@@ -11,12 +11,23 @@ module SpinLint
 
       attr_reader :counts
 
-      def self.read(text = File.file?(FILE) ? File.read(FILE, encoding: "UTF-8") : nil) = text && new(YAML.safe_load(text) || {})
+      def self.read(text = File.file?(FILE) ? File.read(FILE, encoding: "UTF-8") : nil)
+        return unless text
+
+        counts = YAML.safe_load(text, fallback: {})
+        unless counts.is_a?(Hash) && counts.all? { |key, count| key.is_a?(String) && count.is_a?(Integer) && count.positive? }
+          raise Error, "#{FILE} must map finding names to positive integer counts"
+        end
+
+        new(counts)
+      rescue Psych::Exception => e
+        raise Error, "#{FILE}: #{e.message}"
+      end
+
       def self.of(findings) = new(findings.map(&:key).tally.sort.to_h)
 
       def initialize(counts) = @counts = counts
 
-      def size = @counts.values.sum
       def write = File.write(FILE, HEADER + YAML.dump(@counts).delete_prefix("---\n"))
 
       # As many of a kind in a method as there were are fine. One more is new.
@@ -33,9 +44,13 @@ module SpinLint
 
       # before: the todo of the base branch.
       def self.growth(before, now)
-        return unless before && (now.nil? || now.size > before.size)
+        return unless before
 
-        Finding.new("strict/todo-grew", FILE, 1, 0, nil, "", "", now ? "#{before.size} places became #{now.size}" : "the file is gone",
+        added = now&.counts&.find { |key, count| count > before.counts.fetch(key, 0) }
+        return if now && !added
+
+        message = added ? "#{added.first} grew from #{before.counts.fetch(added.first, 0)} to #{added.last}" : "the file is gone"
+        Finding.new("strict/todo-grew", FILE, 1, 0, nil, "", "", message,
           "Fix the new places, or allow each with a reason.", [], "error")
       end
     end

@@ -27,7 +27,7 @@ module SpinLint
         end
       end
 
-      def bad_switches = switches.grep_v(->((_, value)) { %w[true false].include?(value) })
+      def bad_switches = switches.take(1).reject { |_, value| value == "true" || value == "false" } + switches.drop(1)
 
       # `# strict: false` with an allowance next to it says why the file is not strict.
       def off_with_reason? = switches.any? { |line, value| value == "false" && [line - 1, line + 1].any? { |near| allowance?(near) } }

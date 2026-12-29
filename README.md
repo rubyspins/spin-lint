@@ -48,7 +48,7 @@ A project's own reek rules go in `.reek.yml`, on top of the shared ones. Its own
 # strict: true
 ```
 
-A file that says so promises that every fallback to dynamic execution is deliberate, unavoidable or reported. It is ordinary Ruby: CRuby ignores the comment, and nothing about the program changes. `spin-strict` checks the promise with [Spinel](https://github.com/matz/spinel), which must be on `PATH` or named by `SPINEL`:
+Use a single `# strict: true` or `# strict: false` header. A strict file promises that every fallback to dynamic execution is deliberate, unavoidable or reported. It is ordinary Ruby: CRuby ignores the comment, and nothing about the program changes. `spin-strict` checks the promise with [Spinel](https://github.com/matz/spinel), which must be on `PATH` or named by `SPINEL`:
 
 ```sh
 bundle exec spin-strict test/sample_test.rb                      # a program that loads the files in lib/
@@ -71,11 +71,10 @@ bundle exec spin-strict --todo test/sample_test.rb               # accept what t
 
 A value is followed from `sig/` through parameters, instance variables, block parameters and variables set once, within one method. What can't be followed counts as an accident.
 
-- **Files that aren't strict yet:** `--todo` writes `.strict_todo.yml`. From then on nothing may be added to them, and `--base` refuses a list that grew.
+- **Files that aren't strict yet:** `--todo` writes `.strict_todo.yml`. From then on nothing may be added to them, and `--base` checks each finding separately. Removing an entry does not permit adding another.
 - **Pull requests:** on GitHub Actions `--base` is the pull request's base branch unless you name another.
 - **Leaving strict mode:** write `# strict: false`, with `# strict: allow REASON` on the next line. Without it `--base` refuses.
 - **Only a project's own check counts.** Spinel infers types from the whole program, so an app may still use a strict gem in a way that makes it dynamic.
-
 - **Name programs that use the code.** The compiler says nothing about a method that no entry calls. `spin-strict` counts those, and `--report` lists them.
 
 Exit status: 0 when nothing is refused, 1 when something is, 2 when the check could not run.

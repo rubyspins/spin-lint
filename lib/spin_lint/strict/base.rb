@@ -47,13 +47,15 @@ module SpinLint
       end
 
       def strict_before
-        files, = git("grep", "-lE", "^#.*strict:", @ref, "--", "*.rb")
-        files.lines(chomp: true).map { |line| line.delete_prefix("#{@ref}:") }.select { |file| Source.new(file, read(file)).strict? }
+        files, status = git("grep", "-zl", "strict:", @ref, "--", "*.rb")
+        raise Error, "could not check strict directives in #{@ref}" unless [0, 1].include?(status.exitstatus)
+
+        files.split("\0").map { |line| line.delete_prefix("#{@ref}:") }.select { |file| Source.new(file, read(file)).strict? }
       end
 
       def renames
-        @renames ||= git("diff", "--relative", "-M", "--diff-filter=R", "--name-status", @ref).first.lines(chomp: true)
-          .to_h { |line| line.split("\t").last(2) }
+        @renames ||= git("diff", "--relative", "-M", "--diff-filter=R", "--name-status", "-z", @ref).first.split("\0")
+          .each_slice(3).to_h { |_, old, current| [old, current] }
       end
 
       def finding(file, source)

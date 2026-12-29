@@ -60,7 +60,7 @@ module SpinLint
         receiver = node.receiver
         return READS.include?(node.name) && declared?(receiver) unless receiver.nil? || receiver.is_a?(Prism::SelfNode)
 
-        method = @methods.find { |found| found.owner == @method.owner && found.name == node.name.to_s }
+        method = @methods.find { |found| found.owner == @method.owner && found.singleton == @method.singleton && found.name == node.name.to_s }
         !method.nil? && @signatures.dynamic_return?(method)
       end
 

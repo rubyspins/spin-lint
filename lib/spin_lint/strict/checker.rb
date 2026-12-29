@@ -39,7 +39,7 @@ module SpinLint
       # A method that one entry never calls has no types there. That counts only if no other entry calls it.
       def inferred
         found = @entries.flat_map { |entry| entry.findings.reject { |finding| entry.idle?(finding) && called?(finding) } }
-        found.uniq { |finding| [finding.key, finding.line, finding.col] }
+        found.sort_by { |finding| finding.error? ? 0 : 1 }.uniq { |finding| [finding.key, finding.line, finding.col] }
       end
 
       def reached?(file, method) = @entries.any? { |entry| entry.reaches?(file, method) }
@@ -55,7 +55,7 @@ module SpinLint
       end
 
       def comment(file, line, value)
-        Finding.new("strict/invalid-comment", file, line, 0, nil, "", value, "`# strict: #{value}` is neither true nor false",
+        Finding.new("strict/invalid-comment", file, line, 0, nil, "", value, "invalid or repeated directive `# strict: #{value}`",
           "Write `# strict: true`. A reason goes on its own line: `# strict: allow REASON`.", [], "error")
       end
 
@@ -128,8 +128,8 @@ module SpinLint
           (method.yields? && @spliced.include?(method.name))
       end
 
-      def idle?(finding) = idle.include?([finding.file, finding.place])
-      def calls?(finding) = loaded?(finding.file) && !idle?(finding)
+      def idle?(finding) = finding.why.one? && finding.why.first["note"].to_s.match?(NEVER_CALLED)
+      def calls?(finding) = loaded?(finding.file) && !idle.include?(finding.key)
       def findings = @findings ||= widened + dynamic
 
       private
@@ -143,10 +143,7 @@ module SpinLint
           .transform_values { |sites| sites.map { |site| site["line"] }.uniq }.tap { |lines| lines.default = [] }
       end
 
-      def idle
-        @idle ||= widened.select { |finding| finding.why.one? && finding.why.first["note"].to_s.match?(NEVER_CALLED) }
-          .map { |finding| [finding.file, finding.place] }.uniq
-      end
+      def idle = @idle ||= widened.select { |finding| idle?(finding) }.map(&:key).uniq
 
       def widened = @widened ||= @diagnostics.select { |record| record["slot"] }.map { |record| slot(record) }
 

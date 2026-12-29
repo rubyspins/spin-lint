@@ -33,11 +33,10 @@ module SpinLint
 
       # `extend self` makes one method of both kinds, and sig/ may have either.
       def slots(method)
-        [method.singleton, !method.singleton].each do |singleton|
-          key = [method.owner, method.name, singleton]
-          return @methods[key] if @methods.key?(key)
-        end
-        nil
+        key = [method.owner, method.name, method.singleton]
+        return @methods[key] if @methods.key?(key)
+
+        @methods.fetch([method.owner, method.name, true], nil) if method.extended && !method.singleton
       end
 
       def positional(parameters)
