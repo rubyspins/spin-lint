@@ -47,8 +47,7 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - run: gem install prism --no-document # building Spinel needs it, and Ruby 3.2 has none
-      - uses: rubyspins/spinel-check@main
+      - uses: rubyspins/spinel-check@main # reads .spinel-version
         with:
-          spinel-version: "2026.12.22.1"
           command: ""
       - run: bundle exec ruby --enable-frozen-string-literal test/spin_strict_test.rb
