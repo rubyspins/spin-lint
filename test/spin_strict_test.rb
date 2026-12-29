@@ -109,6 +109,40 @@ class SpinStrictTest < Minitest::Test
     assert_refused(check(HEAD + code, "module Sample\nend\n", ONE), "[strict/missing-signature]", "`Sample.twice`")
   end
 
+  # The public methods of a file that sig/ lacks. Needs no compiler.
+  def unsigned(code, sig)
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/a.rbs", sig)
+      signatures = SpinLint::Strict::Signatures.new([dir])
+      SpinLint::Strict::Source.new("a.rb", code).methods.select(&:public?).reject { |method| signatures.declared?(method) }.map(&:full_name)
+    end
+  end
+
+  def test_other_names_of_a_method_need_a_signature
+    code = "class A\n  def x = 1\n  alias y x\n  alias_method :z, :x\n  private def h = 1\n  alias i h\nend\n"
+    assert_equal %w[A#y A#z], unsigned(code, "class A\n  def x: () -> Integer\nend\n")
+    assert_empty unsigned(code, "class A\n  def x: () -> Integer\n  alias y x\n  alias z x\nend\n")
+  end
+
+  def test_module_function_makes_class_methods
+    sig = "module M\n  def self.x: () -> Integer\nend\n"
+    assert_empty unsigned("module M\n  module_function\n  def x = 1\n  private\n  def y = 1\nend\n", sig)
+    assert_empty unsigned("module M\n  def x = 1\n  module_function :x\nend\n", sig)
+    assert_equal %w[M#x], unsigned("module M\n  module_function def x = 1\n  public :x\nend\n", sig)
+    assert_equal %w[M.x], unsigned("module M\n  module_function\n  def x = 1\nend\n", "module M\nend\n")
+  end
+
+  def test_the_readers_of_a_struct_or_data_need_a_signature
+    assert_equal %w[E#n], unsigned("E = Struct.new(:n)\n", "class E\nend\n")
+    assert_equal %w[E#y E#n], unsigned("E = Data.define(:n) do\n  def y = 1\nend\n", "class E\nend\n")
+    assert_equal %w[E#n], unsigned("class E < ::Struct.new(:n, keyword_init: true)\nend\n", "class E\nend\n")
+    assert_empty unsigned("E = Struct.new(:n)\n", "class E\n  attr_accessor n: Integer\nend\n")
+  end
+
+  def test_a_class_with_a_leading_double_colon_is_at_the_top_level
+    assert_empty unsigned("module A\n  class ::B\n    def x = 1\n  end\nend\n", "class B\n  def x: () -> Integer\nend\n")
+  end
+
   def test_a_file_nobody_loads_is_refused
     project(HEAD + TWICE, INTEGER, ONE) do
       File.write("lib/other.rb", "#{HEAD}OTHER = 1\n")

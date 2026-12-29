@@ -25,7 +25,7 @@ module SpinLint
       def unreached(files)
         files.flat_map do |file|
           idle = @sources[file].methods.select { |method| method.calls? && !reached?(file, method) }
-          idle.map { |method| "#{file}:#{method.lines.begin}: #{method.full_name}" }
+          idle.uniq(&:lines).map { |method| "#{file}:#{method.lines.begin}: #{method.full_name}" }
         end
       end
 
