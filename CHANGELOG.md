@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `spin-strict` asks for signatures of aliases and of the readers of a `Struct` or `Data`, knows `module_function`, and puts `class ::Name` at the top level.
+
 ## [0.3.0] - 2026-12-29
 
 - `spin-strict` checks the files that say `# strict: true`: no value or call may fall back to dynamic execution unless `sig/` declares it, Spinel has no other form for it, or a comment gives the reason.
