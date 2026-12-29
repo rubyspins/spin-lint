@@ -219,6 +219,20 @@ class SpinStrictTest < Minitest::Test
     end
   end
 
+  def test_a_method_that_no_entry_calls_is_reported
+    code = HEAD + TWICE.sub(/^end/, "  def self.idle(x) = x.to_s\nend")
+    sig = INTEGER.sub(/^end/, "  def self.idle: (Integer x) -> String\nend")
+    assert_passes(check(code, sig, ONE), "1 methods were not checked")
+    assert_includes check(code, sig, ONE, "--report").last, "lib/sample.rb:6: Sample.idle"
+    refute_includes check(code, sig, "#{ONE}puts Sample.idle(1)\n").last, "not checked"
+  end
+
+  def test_a_method_that_yields_is_checked_where_it_is_called
+    code = "module Sample\n  def self.twice(x)\n    return x + x if block_given?\n\n    raise \"no block\"\n    yield x\n  end\nend\n"
+    sig = "module Sample\n  def self.twice: (Integer x) { (Integer) -> Integer } -> Integer\nend\n"
+    refute_includes check(HEAD + code, sig, "puts Sample.twice(1) { |n| n }\n").last, "not checked"
+  end
+
   def test_report_and_suggest
     assert_match(%r{Strict files +1 / 1$}, check(HEAD + TWICE, INTEGER, ONE, "--report").last)
     assert_equal [0, "lib/sample.rb\n"], check(TWICE, INTEGER, ONE, "--suggest")

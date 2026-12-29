@@ -60,9 +60,15 @@ module SpinLint
         errors = strict_errors + todo_errors + base_errors
         printer = Printer.new(checker.sources)
         errors.each { |finding| printer.show(finding) }
-        accepted = findings_in(checker.strict).reject(&:error?).map(&:status).tally
-        puts "spin-strict: #{errors.size} errors in #{checker.strict.size} strict files#{" (accepted: #{counted(accepted)})" if accepted.any?}"
+        summary(errors.size, checker.strict)
         errors.empty? ? 0 : 1
+      end
+
+      def summary(errors, strict)
+        accepted = findings_in(strict).reject(&:error?).map(&:status).tally
+        unreached = checker.unreached(strict).size
+        puts "spin-strict: #{errors} errors in #{strict.size} strict files#{" (accepted: #{counted(accepted)})" if accepted.any?}"
+        puts "spin-strict: #{unreached} methods were not checked, for no entry calls them. --report lists them." if unreached.positive?
       end
 
       def todo
@@ -79,16 +85,21 @@ module SpinLint
       end
 
       def report
-        found = findings_in(checker.strict)
-        rows = {
-          "Strict files" => "#{checker.strict.size} / #{checker.sources.size}",
+        strict = checker.strict
+        rows(strict, findings_in(strict)).each { |label, value| puts format("%-28s %8s", label, value) }
+        unreached = checker.unreached(strict)
+        puts "", "Not checked, for no entry calls them:", unreached if unreached.any?
+        0
+      end
+
+      def rows(strict, found)
+        {
+          "Strict files" => "#{strict.size} / #{checker.sources.size}",
           "Files no entry loads" => checker.unchecked.size,
           "Errors in strict files" => found.count(&:error?),
           **ACCEPTED.transform_values { |status| found.map(&:status).count(status) },
           "Errors in the other files" => loose_errors.size
         }
-        rows.each { |label, value| puts format("%-28s %8s", label, value) }
-        0
       end
 
       def counted(tally) = tally.sort.map { |status, count| "#{count} #{status}" }.join(", ")

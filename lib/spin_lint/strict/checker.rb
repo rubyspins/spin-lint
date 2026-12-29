@@ -21,6 +21,14 @@ module SpinLint
 
       def strict = @sources.select { |_, source| source.strict? }.keys
 
+      # Methods with calls in them of which no entry's program has one: nothing is known about those, so a file is not proven clean.
+      def unreached(files)
+        files.flat_map do |file|
+          idle = @sources[file].methods.select { |method| method.calls? && !reached?(file, method) }
+          idle.map { |method| "#{file}:#{method.lines.begin}: #{method.full_name}" }
+        end
+      end
+
       # Everything found, in strict files and others.
       def findings
         @findings ||= (inferred + written).each { |finding| accept(finding) }.sort_by { |finding| [finding.file, finding.line, finding.col] }
@@ -34,6 +42,7 @@ module SpinLint
         found.uniq { |finding| [finding.key, finding.line, finding.col] }
       end
 
+      def reached?(file, method) = @entries.any? { |entry| entry.reaches?(file, method) }
       def called?(finding) = @entries.any? { |entry| entry.calls?(finding) }
 
       # The rules that need no compiler.
@@ -102,9 +111,23 @@ module SpinLint
         @diagnostics = ours(answer["diagnostics"])
         @sites = ours(answer["codegen"])
         @loaded = @types.to_h { |type| [@paths[type["file"]], true] }
+        calls(answer["codegen"])
+      end
+
+      # The methods that calls anywhere in the program are bound to, and the names of those bound to none.
+      def calls(sites)
+        @called = sites.flat_map { |site| [site["callee"], *site["candidates"]] }.compact.uniq
+        @spliced = sites.select { |site| site["dispatch"] == "direct" && !site["callee"] }.map { |site| site["name"] }.uniq
       end
 
       def loaded?(file) = @loaded.key?(file)
+
+      # Something calls it, or a call in it was compiled. A method that yields is spliced into its caller, which then names no method.
+      def reaches?(file, method)
+        @called.include?(method.full_name) || placed[file].any? { |line| method.lines.cover?(line) } ||
+          (method.yields? && @spliced.include?(method.name))
+      end
+
       def idle?(finding) = idle.include?([finding.file, finding.place])
       def calls?(finding) = loaded?(finding.file) && !idle?(finding)
       def findings = @findings ||= widened + dynamic
@@ -113,6 +136,12 @@ module SpinLint
 
       def relative(path) = File.expand_path(path).delete_prefix("#{Dir.pwd}/")
       def ours(records) = records.select { |record| record["file"] && @sources.key?(@paths[record["file"]]) }
+
+      # The lines with a call that the compiler placed.
+      def placed
+        @placed ||= @sites.select { |site| site["kind"] == "CallNode" }.group_by { |site| @paths[site["file"]] }
+          .transform_values { |sites| sites.map { |site| site["line"] }.uniq }.tap { |lines| lines.default = [] }
+      end
 
       def idle
         @idle ||= widened.select { |finding| finding.why.one? && finding.why.first["note"].to_s.match?(NEVER_CALLED) }

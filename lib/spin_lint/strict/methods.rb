@@ -15,6 +15,9 @@ module SpinLint
       # Ruby makes initialize private, but its parameters are what `new` takes.
       def public? = !owner.empty? && (visibility == :public || name == "initialize")
       def lines = node.location.start_line..node.location.end_line
+      def calls? = holds?(Prism::CallNode)
+      def yields? = holds?(Prism::YieldNode)
+      def holds?(kind) = node.is_a?(Prism::DefNode) && !node.body&.breadth_first_search { |found| found.is_a?(kind) }.nil?
       def parameters = node.is_a?(Prism::DefNode) ? node.parameters : nil
     end
 

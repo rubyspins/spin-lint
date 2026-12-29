@@ -76,6 +76,8 @@ A value is followed from `sig/` through parameters, instance variables, block pa
 - **Leaving strict mode:** write `# strict: false`, with `# strict: allow REASON` on the next line. Without it `--base` refuses.
 - **Only a project's own check counts.** Spinel infers types from the whole program, so an app may still use a strict gem in a way that makes it dynamic.
 
+- **Name programs that use the code.** The compiler says nothing about a method that no entry calls. `spin-strict` counts those, and `--report` lists them.
+
 Exit status: 0 when nothing is refused, 1 when something is, 2 when the check could not run.
 
 ## Style
