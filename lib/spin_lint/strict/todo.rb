@@ -30,6 +30,16 @@ module SpinLint
 
       def write = File.write(FILE, HEADER + YAML.dump(@counts).delete_prefix("---\n"))
 
+      # The same list after files were renamed: { old => new }. A key is "rule file place name".
+      def renamed(files)
+        moved = @counts.transform_keys do |key|
+          rule, rest = key.split(" ", 2)
+          old = files.keys.find { |file| rest.start_with?("#{file} ") }
+          old ? "#{rule} #{files[old]}#{rest.delete_prefix(old)}" : key
+        end
+        self.class.new(moved)
+      end
+
       # As many of a kind in a method as there were are fine. One more is new.
       def fresh(findings)
         left = @counts.dup

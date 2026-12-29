@@ -35,6 +35,8 @@ module SpinLint
         status.success? ? text : nil
       end
 
+      def todo = Todo.read(read(Todo::FILE))&.renamed(renames)
+
       private
 
       # Where the branch left the base, so that what the base gained since is not held against it. A shallow clone doesn't know.

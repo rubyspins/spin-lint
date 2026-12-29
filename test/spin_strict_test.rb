@@ -247,6 +247,18 @@ class SpinStrictTest < Minitest::Test
     end
   end
 
+  def test_renaming_a_file_does_not_grow_the_todo
+    project(TWICE, LOOSE, MIXED) do
+      assert_passes(strict("--todo"))
+      git("init", "-q", "-b", "main")
+      commit
+      git("mv", "lib/sample.rb", "lib/twice.rb")
+      File.write("app.rb", File.read("app.rb").sub("lib/sample", "lib/twice"))
+      assert_passes(strict("--todo"))
+      assert_passes(strict("--base", "main"))
+    end
+  end
+
   def test_invalid_todo_is_a_configuration_error
     project(TWICE, LOOSE, MIXED) do
       ["- bad", "key: -1", "key: false", "["].each do |yaml|

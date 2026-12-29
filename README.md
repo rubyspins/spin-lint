@@ -71,7 +71,7 @@ bundle exec spin-strict --todo test/sample_test.rb               # accept what t
 
 A value is followed from `sig/` through parameters, instance variables, block parameters and variables set once, within one method. What can't be followed counts as an accident.
 
-- **Files that aren't strict yet:** `--todo` writes `.strict_todo.yml`. From then on nothing may be added to them, and `--base` checks each finding separately. Removing an entry does not permit adding another.
+- **Files that aren't strict yet:** `--todo` writes `.strict_todo.yml`. From then on nothing may be added to them, and `--base` checks each finding separately. Removing an entry does not permit adding another; a renamed file keeps its entries.
 - **Pull requests:** on GitHub Actions `--base` is the pull request's base branch unless you name another.
 - **Leaving strict mode:** write `# strict: false`, with `# strict: allow REASON` on the next line. Without it `--base` refuses.
 - **Only a project's own check counts.** Spinel infers types from the whole program, so an app may still use a strict gem in a way that makes it dynamic.

@@ -135,7 +135,7 @@ module SpinLint
         return [] unless ref
 
         base = Base.new(ref)
-        [*base.lost.select(&:error?), Todo.growth(Todo.read(base.read(Todo::FILE)), Todo.read)].compact
+        [*base.lost.select(&:error?), Todo.growth(base.todo, Todo.read)].compact
       end
     end
   end
