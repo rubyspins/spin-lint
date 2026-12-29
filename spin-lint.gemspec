@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
     "source_code_uri" => spec.homepage,
     "rubygems_mfa_required" => "true"
   }
-  spec.required_ruby_version = ">= 3.2"
+  spec.required_ruby_version = ">= 3.4"
 
   spec.files = Dir.glob("{lib,exe,config}/**/*", File::FNM_DOTMATCH, base: __dir__).select { |path| File.file?(File.join(__dir__, path)) } +
                %w[CHANGELOG.md LICENSE README.md]

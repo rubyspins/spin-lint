@@ -227,7 +227,7 @@ class SpinLintTest < Minitest::Test
           spec.version = "1.0.0"
           spec.authors = ["x"]
           spec.summary = "x"
-          spec.required_ruby_version = ">= 3.2"
+          spec.required_ruby_version = ">= 3.4"
           spec.metadata = { "rubygems_mfa_required" => "true" }
           spec.files = Dir["{lib,exe}/**/*"]
         end
