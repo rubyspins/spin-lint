@@ -111,6 +111,8 @@ Layout/ArgumentAlignment:
   EnforcedStyle: with_fixed_indentation
 Layout/LineEndStringConcatenationIndentation:
   Enabled: false
+Layout/EmptyLineAfterMagicComment:
+  Enabled: false # it doesn't know `# strict: true` and would put a blank line above it
 Layout/EmptyLineAfterGuardClause:
   Enabled: true # a blank line after anything that leaves early
 

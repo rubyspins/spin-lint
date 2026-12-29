@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - `spin-strict` checks the files that say `# strict: true`: no value or call may fall back to dynamic execution unless `sig/` declares it, Spinel has no other form for it, or a comment gives the reason.
+- `Layout/EmptyLineAfterMagicComment` is off: it would separate `# strict: true` from the comment above it.
 
 ## [0.2.0] - 2026-12-28
 
