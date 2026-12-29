@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `spin-strict` checks the files that say `# strict: true`: no value or call may fall back to dynamic execution unless `sig/` declares it, Spinel has no other form for it, or a comment gives the reason.
+
 ## [0.2.0] - 2026-12-28
 
 - `# frozen_string_literal: true` is required only in the Ruby files a gem ships. `spin-lint -a` adds it there and removes it from the gem's other files. `Style/FrozenStringLiteralComment` is off.
