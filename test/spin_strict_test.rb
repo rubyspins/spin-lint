@@ -164,6 +164,22 @@ class SpinStrictTest < Minitest::Test
     end
   end
 
+  def test_a_pull_request_on_ci_is_compared_with_its_base
+    project(HEAD + TWICE, INTEGER, ONE) do
+      git("init", "-q", "-b", "main")
+      commit
+      system("git", "clone", "-q", "--depth=1", "file://#{Dir.pwd}", "clone", exception: true)
+      Dir.chdir("clone") do
+        git("update-ref", "-d", "refs/remotes/origin/main")
+        File.write("lib/sample.rb", TWICE)
+        ENV["GITHUB_BASE_REF"] = "main"
+        assert_refused(strict, "[strict/removed]")
+      ensure
+        ENV.delete("GITHUB_BASE_REF")
+      end
+    end
+  end
+
   def test_a_value_from_a_library_is_converted_where_it_comes_in
     Dir.mktmpdir do |library|
       File.write(File.join(library, "rows.rb"), "module Rows\n  def self.first = [1, \"a\"][ARGV.size]\nend\n")

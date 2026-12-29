@@ -120,9 +120,10 @@ module SpinLint
       end
 
       def base_errors
-        return [] unless @base
+        ref = @base || Base.of_pull_request
+        return [] unless ref
 
-        base = Base.new(@base)
+        base = Base.new(ref)
         [*base.lost.select(&:error?), Todo.growth(Todo.read(base.read(Todo::FILE)), Todo.read)].compact
       end
     end

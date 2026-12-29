@@ -6,6 +6,19 @@ module SpinLint
     class Base
       def initialize(ref) = @ref = commit(ref)
 
+      # The base branch when GitHub Actions checks a pull request, else nil. A shallow clone doesn't have it.
+      def self.of_pull_request
+        branch = ENV["GITHUB_BASE_REF"].to_s
+        return if branch.empty?
+
+        ref = "refs/remotes/origin/#{branch}"
+        return ref if system("git", "rev-parse", "--verify", "--quiet", ref, out: File::NULL)
+
+        shallow = Open3.capture2("git", "rev-parse", "--is-shallow-repository").first.strip == "true"
+        fetched = system("git", "fetch", "--quiet", *("--depth=1" if shallow), "origin", "+refs/heads/#{branch}:#{ref}")
+        fetched ? ref : raise(Error, "can't fetch #{branch} to compare with")
+      end
+
       # Files that were strict there and are not now. A deleted file is no loss, and a renamed one is followed.
       def lost
         strict_before.filter_map do |file|
