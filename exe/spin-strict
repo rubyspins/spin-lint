@@ -1,0 +1,6 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/spin_lint/strict"
+
+exit SpinLint::Strict::CLI.new(ARGV).run

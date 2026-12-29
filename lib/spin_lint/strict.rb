@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+require "prism"
+require "rbs"
+require_relative "tools"
+require_relative "strict/finding"
+require_relative "strict/methods"
+require_relative "strict/source"
+require_relative "strict/signatures"
+require_relative "strict/origin"
+require_relative "strict/compiler"
+require_relative "strict/checker"
+require_relative "strict/base"
+require_relative "strict/todo"
+require_relative "strict/printer"
+require_relative "strict/cli"

@@ -31,3 +31,23 @@ jobs:
           rm actionlint.tar.gz
       - run: bundle exec ruby --enable-frozen-string-literal test/spin_lint_test.rb
       - run: bundle exec exe/spin-lint
+
+  strict:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.2", "4.0"]
+    env:
+      LANG: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - uses: rubyspins/spinel-check@main
+        with:
+          spinel-version: "2026.12.22.1"
+          command: ""
+      - run: bundle exec ruby --enable-frozen-string-literal test/spin_strict_test.rb
