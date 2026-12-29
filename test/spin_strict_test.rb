@@ -239,6 +239,10 @@ class SpinStrictTest < Minitest::Test
     assert_equal [0, ""], check(TWICE, LOOSE, MIXED, "--suggest")
   end
 
+  def test_a_signature_that_the_code_contradicts_stops_the_check
+    project(HEAD + TWICE, INTEGER, "puts Sample.twice(1.5)\n") { assert_equal 2, strict.first }
+  end
+
   def test_problems_that_are_not_findings_exit_with_2
     project(HEAD + TWICE, INTEGER, "def broken(\n") { assert_equal 2, strict.first }
     project(HEAD + TWICE, INTEGER, ONE) do

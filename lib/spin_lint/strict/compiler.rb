@@ -11,7 +11,9 @@ module SpinLint
 
       def initialize(signatures, options)
         @command = [ENV.fetch("SPINEL", "spinel")]
-        @options = [*signatures.flat_map { |dir| ["--rbs", dir] }, *options]
+        # A signature that the code contradicts would make the whole check worthless.
+        trusted = signatures.any? ? ["--strict-rbs"] : []
+        @options = [*signatures.flat_map { |dir| ["--rbs", dir] }, *trusted, *options]
       end
 
       # One answer per entry, in their order.
