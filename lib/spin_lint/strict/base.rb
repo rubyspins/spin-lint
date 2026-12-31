@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # The branch that a change goes to. Strict mode must not get weaker against it unnoticed.

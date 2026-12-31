@@ -5,6 +5,10 @@
 - `spin-strict` asks for signatures of aliases and of the readers of a `Struct` or `Data`, knows `module_function`, and puts `class ::Name` at the top level.
 - Needs Ruby 3.4 or later. Ruby 3.2 has reached the end of its life, and 3.3 does in March 2027.
 
+## [0.3.1] - 2026-12-31
+
+- No file needs `# frozen_string_literal: true`: run Ruby with `--enable-frozen-string-literal`. `spin-lint -a` removes the comment from all of a gem's files.
+
 ## [0.3.0] - 2026-12-29
 
 - `spin-strict` checks the files that say `# strict: true`: no value or call may fall back to dynamic execution unless `sig/` declares it, Spinel has no other form for it, or a comment gives the reason.

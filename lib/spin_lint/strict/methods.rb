@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # A method as written. owner is the class or module around it, "" at the top level.

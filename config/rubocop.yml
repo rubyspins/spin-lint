@@ -30,7 +30,7 @@ Style/StringLiterals:
 Style/StringLiteralsInInterpolation:
   EnforcedStyle: double_quotes
 Style/FrozenStringLiteralComment:
-  Enabled: false # spin-lint asks for it only in the files a gem ships
+  Enabled: false # Ruby runs with --enable-frozen-string-literal instead
 Style/Documentation:
   Enabled: false
 Style/MutableConstant:

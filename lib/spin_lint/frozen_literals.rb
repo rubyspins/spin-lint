@@ -1,33 +1,20 @@
-# frozen_string_literal: true
-
 module SpinLint
-  # The frozen_string_literal comment belongs in the Ruby files a gem ships: whoever runs them may not
-  # freeze literals. The gem's other files run with --enable-frozen-string-literal and need none.
+  # Ruby freezes string literals with --enable-frozen-string-literal, so a gem's files need no comment for it.
   class FrozenLiterals
     COMMENT = "# frozen_string_literal: true"
     # Code to copy into a project of one's own, which decides for itself.
     SAMPLES = %r{\A(?:examples|templates)/}
     PATTERN = /^#{COMMENT}\n\n?/
 
-    # ruby: the files RuboCop checks. specs: the project's gemspecs; an app has none.
-    def initialize(ruby, specs = Dir["*.gemspec"])
-      shipped = specs.flat_map { |path| (Gem::Specification.load(path) or raise Error, "can't load #{path}").files }
-      @shipped, @others = specs.empty? ? [[], []] : ruby.grep_v(SAMPLES).partition { |path| shipped.include?(path) }
-    end
+    # ruby: the files RuboCop checks. specs: the project's gemspecs; an app has none, and decides for itself too.
+    def initialize(ruby, specs = Dir["*.gemspec"]) = @files = specs.empty? ? [] : ruby.grep_v(SAMPLES)
 
-    def missing = @shipped.reject { |path| comment?(path) }
-    def unneeded = @others.select { |path| comment?(path) }
-
-    def fix
-      missing.each { |path| edit(path) { |text| text.sub(/\A(#!.*\n)?\n*/) { "#{Regexp.last_match(1)}#{COMMENT}\n\n" } } }
-      unneeded.each { |path| edit(path) { |text| text.sub(PATTERN, "") } }
-    end
+    def unneeded = @files.select { |path| comment?(path) }
+    def fix = unneeded.each { |path| File.write(path, File.read(path).sub(PATTERN, "")) }
 
     private
 
     # Only among the comments a file starts with: Ruby ignores it further down.
     def comment?(path) = File.foreach(path).take_while { |line| line.start_with?("#") || line.strip.empty? }.any? { |line| line.chomp == COMMENT }
-
-    def edit(path) = File.write(path, yield(File.read(path)))
   end
 end

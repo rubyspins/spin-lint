@@ -30,7 +30,7 @@ bundle exec spin-lint --todo   # accept what is left for now
 | Linter | Checks | Needs |
 | --- | --- | --- |
 | RuboCop, reek | Ruby | nothing |
-| frozen literals | `# frozen_string_literal: true` in every Ruby file a gem ships | a gemspec |
+| frozen literals | that no Ruby file has `# frozen_string_literal: true`; a hint only | a gemspec |
 | flay, debride | duplication and unused methods; hints only | nothing |
 | shellcheck | shell scripts | `shellcheck` |
 | actionlint | `.github/workflows` | `actionlint` |
@@ -44,7 +44,6 @@ A project's own reek rules go in `.reek.yml`, on top of the shared ones. Its own
 ## Strict mode
 
 ```ruby
-# frozen_string_literal: true
 # strict: true
 ```
 
@@ -95,7 +94,7 @@ module Users
 end
 ```
 
-String literals are frozen, as Spinel compiles them. Only the files in the gemspec need the comment for it. Tests, scripts and apps run Ruby with `--enable-frozen-string-literal` instead, and `spin-lint -a` removes the comment from a gem's other files. `examples/` and `templates/` are left alone.
+String literals are frozen, as Spinel compiles them. For the same on CRuby, run it with `--enable-frozen-string-literal`, not with a comment in each file: `spin-lint -a` removes those from a gem. `examples/` and `templates/` are left alone.
 
 Double quotes, 150 columns, no trailing commas, parentheses as you like. Methods have up to 15 lines. The rest is in [config/rubocop.yml](config/rubocop.yml).
 
