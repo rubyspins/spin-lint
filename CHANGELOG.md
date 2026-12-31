@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `spin-strict` reads two new notes of the compiler, when Spinel gives them: which type a signature declared, and which methods were not compiled. An unused method that yields no longer passes for a checked one.
 - `spin-lint -a` works on files with non-ASCII text when no locale is set.
 - `spin-strict` asks for signatures of aliases and of the readers of a `Struct` or `Data`, knows `module_function`, and puts `class ::Name` at the top level.
 - Needs Ruby 3.4 or later. Ruby 3.2 has reached the end of its life, and 3.3 does in March 2027.

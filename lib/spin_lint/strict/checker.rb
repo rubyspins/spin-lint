@@ -72,6 +72,7 @@ module SpinLint
         return if finding.comment?
 
         source = @sources[finding.file]
+        finding.status = "declared" if finding.declared?
         finding.status = "allowed" if source.allowed?(finding.line)
         case finding.rule
         when *WIDENED then widened(source, finding)
@@ -109,25 +110,13 @@ module SpinLint
         @diagnostics = ours(answer["diagnostics"])
         @sites = ours(answer["codegen"])
         @loaded = @types.to_h { |type| [@paths[type["file"]], true] }
-        calls(answer["codegen"])
-      end
-
-      # The methods that calls anywhere in the program are bound to, and the names of those bound to none.
-      def calls(sites)
-        @called = sites.flat_map { |site| [site["callee"], *site["candidates"]] }.compact.uniq
-        @spliced = sites.select { |site| site["dispatch"] == "direct" && !site["callee"] }.map { |site| site["name"] }.uniq
+        @reach = Reach.new(answer, @types, @sites, @paths)
       end
 
       def loaded?(file) = @loaded.key?(file)
-
-      # Something calls it, or a call in it was compiled. A method that yields is spliced into its caller, which then names no method.
-      def reaches?(file, method)
-        @called.include?(method.full_name) || placed[file].any? { |line| method.lines.cover?(line) } ||
-          (method.yields? && @spliced.include?(method.name))
-      end
-
+      def reaches?(file, method) = @reach.include?(file, method)
       def idle?(finding) = finding.why.one? && finding.why.first["note"].to_s.match?(NEVER_CALLED)
-      def calls?(finding) = loaded?(finding.file) && !idle.include?(finding.key)
+      def calls?(finding) = loaded?(finding.file) && !idle.include?(finding.key) && !uncompiled?(finding)
       def findings = @findings ||= widened + dynamic
 
       private
@@ -135,14 +124,12 @@ module SpinLint
       def relative(path) = File.expand_path(path).delete_prefix("#{Dir.pwd}/")
       def ours(records) = records.select { |record| record["file"] && @sources.key?(@paths[record["file"]]) }
 
-      # The lines with a call that the compiler placed.
-      def placed
-        @placed ||= @sites.select { |site| site["kind"] == "CallNode" }.group_by { |site| @paths[site["file"]] }
-          .transform_values { |sites| sites.map { |site| site["line"] }.uniq }.tap { |lines| lines.default = [] }
+      def uncompiled?(finding)
+        method = @reach.told? && @sources[finding.file].method_at(finding.line)
+        method && !reaches?(finding.file, method)
       end
 
       def idle = @idle ||= widened.select { |finding| idle?(finding) }.map(&:key).uniq
-
       def widened = @widened ||= @diagnostics.select { |record| record["slot"] }.map { |record| slot(record) }
 
       def dynamic = @sites.select { |site| site["kind"] == "CallNode" && site["dispatch"] == "boxed" }.map { |site| call(site) }
