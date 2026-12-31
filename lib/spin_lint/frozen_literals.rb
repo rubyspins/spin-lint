@@ -10,11 +10,14 @@ module SpinLint
     def initialize(ruby, specs = Dir["*.gemspec"]) = @files = specs.empty? ? [] : ruby.grep_v(SAMPLES)
 
     def unneeded = @files.select { |path| comment?(path) }
-    def fix = unneeded.each { |path| File.write(path, File.read(path).sub(PATTERN, "")) }
+    def fix = unneeded.each { |path| File.write(path, File.read(path, encoding: "UTF-8").sub(PATTERN, "")) }
 
     private
 
     # Only among the comments a file starts with: Ruby ignores it further down.
-    def comment?(path) = File.foreach(path).take_while { |line| line.start_with?("#") || line.strip.empty? }.any? { |line| line.chomp == COMMENT }
+    def comment?(path)
+      top = File.foreach(path, encoding: "UTF-8").take_while { |line| line.start_with?("#") || line.strip.empty? }
+      top.any? { |line| line.chomp == COMMENT }
+    end
   end
 end

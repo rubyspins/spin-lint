@@ -74,6 +74,16 @@ class SpinLintTest < Minitest::Test
     end
   end
 
+  def test_reads_utf8_without_a_locale
+    in_gem do
+      File.write("lib/bare.rb", "#{HEAD}# 将棋 é\nputs \"将棋\"\n")
+      out, status = run_lint("-a", env: { "LC_ALL" => "C", "LANG" => nil })
+
+      assert_equal 0, status, out
+      assert_equal "# 将棋 é\nputs \"将棋\"\n", File.read("lib/bare.rb", encoding: "UTF-8")
+    end
+  end
+
   def test_samples_may_have_the_comment_or_not
     in_gem do
       run_lint("-a")
