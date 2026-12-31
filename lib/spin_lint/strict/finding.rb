@@ -4,6 +4,8 @@ module SpinLint
     # status: error, or why it is accepted: declared, guard, unavoidable or allowed.
     Finding = Struct.new(:rule, :file, :line, :col, :end_col, :place, :name, :message, :advice, :why, :status, :node) do
       def error? = status == "error"
+      # The compiler read a dynamic type for this very slot in a signature. A declared slot further up the chain excuses nothing.
+      def declared? = why.first.to_h["note"].to_s.start_with?("declared:")
       def comment? = rule == "strict/invalid-comment"
 
       # Without the line, so that a todo file survives edits above the place.

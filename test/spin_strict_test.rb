@@ -262,6 +262,48 @@ class SpinStrictTest < Minitest::Test
     refute_includes check(code, sig, "#{ONE}puts Sample.idle(1)\n").last, "not checked"
   end
 
+  # The compiler's answer about lib/sample.rb, written out: the released Spinel doesn't give these notes yet.
+  def answer(methods, diagnostics = [], codegen = [])
+    types = methods.map { |line, name, more| { "file" => "lib/sample.rb", "line" => line, "col" => 2, "kind" => "DefNode", "name" => name, **more } }
+    { "types" => types, "diagnostics" => diagnostics.map { |record| { "file" => "lib/sample.rb", "col" => 17, **record } }, "codegen" => codegen }
+  end
+
+  def checker(code, *answers)
+    project(code, "", "") { yield SpinLint::Strict::Checker.new(["lib/sample.rb"], SpinLint::Strict::Signatures.new([]), answers) }
+  end
+
+  IDLE = { "compiled" => false }.freeze
+  EACH = "module Sample\n  def self.each(x) = yield(x.to_s)\n  def self.used(x) = x.to_s\nend\n".freeze
+
+  def test_the_compiler_says_which_methods_it_left_out
+    spliced = [{ "file" => "app.rb", "line" => 1, "name" => "each", "dispatch" => "direct", "kind" => "CallNode" }]
+    checker(EACH, answer([[2, "each", IDLE], [3, "used", {}]], [], spliced)) do |checker|
+      assert_equal ["lib/sample.rb:2: Sample.each"], checker.unreached(["lib/sample.rb"])
+    end
+    checker(EACH, answer([[2, "each", IDLE], [2, "each", {}], [3, "used", {}]])) { |checker| assert_empty checker.unreached(["lib/sample.rb"]) }
+    used = answer([[2, "each", {}], [3, "used", {}]])
+    used["types"] << { "file" => "other.rb", "line" => 1, "col" => 0, "kind" => "DefNode", "name" => "idle", "compiled" => false }
+    checker(EACH, used) { |checker| assert_empty checker.unreached(["lib/sample.rb"]) }
+  end
+
+  WIDE = { "line" => 3, "slot" => "param", "method" => "used", "param" => "x" }.freeze
+
+  def test_an_entry_that_left_a_method_out_does_not_vouch_for_it
+    unbound = answer([[2, "each", IDLE], [3, "used", {}]], [{ **WIDE, "why" => [{ "role" => "rule", "note" => "never bound: no call site gives it a type" }] }])
+    checker(EACH, unbound, answer([[2, "each", {}], [3, "used", IDLE]])) { |checker| assert(checker.findings.any? { |found| found.rule == "strict/widened-parameter" }) }
+    checker(EACH, unbound, answer([[2, "each", IDLE], [3, "used", {}]])) { |checker| assert(checker.findings.none? { |found| found.rule == "strict/widened-parameter" }) }
+  end
+
+  def test_the_compiler_says_which_slot_is_declared_dynamic
+    declared = { "role" => "rule", "note" => "declared: the type in the signature is boxed" }
+    passed = { "file" => "app.rb", "line" => 1, "role" => "passed", "rbs" => "untyped", "note" => "" }
+    { [declared] => "declared", [passed, declared] => "error" }.each do |why, status|
+      checker(EACH, answer([[3, "used", {}]], [{ **WIDE, "why" => why }])) do |checker|
+        assert_equal(status, checker.findings.find { |found| found.rule == "strict/widened-parameter" }.status)
+      end
+    end
+  end
+
   def test_a_method_that_yields_is_checked_where_it_is_called
     code = "module Sample\n  def self.twice(x)\n    return x + x if block_given?\n\n    raise \"no block\"\n    yield x\n  end\nend\n"
     sig = "module Sample\n  def self.twice: (Integer x) { (Integer) -> Integer } -> Integer\nend\n"
