@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1] - 2026-12-31
+
+- No file needs `# frozen_string_literal: true`: run Ruby with `--enable-frozen-string-literal`. `spin-lint -a` removes the comment from all of a gem's files.
+
 ## [0.3.0] - 2026-12-29
 
 - `spin-strict` checks the files that say `# strict: true`: no value or call may fall back to dynamic execution unless `sig/` declares it, Spinel has no other form for it, or a comment gives the reason.

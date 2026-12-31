@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require_relative "spin_lint/version"
 require_relative "spin_lint/project"
 require_relative "spin_lint/frozen_literals"
