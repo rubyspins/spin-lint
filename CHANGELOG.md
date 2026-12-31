@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- No file needs `# frozen_string_literal: true`: run Ruby with `--enable-frozen-string-literal`. `spin-lint -a` removes the comment from all of a gem's files.
 - `spin-strict` asks for signatures of aliases and of the readers of a `Struct` or `Data`, knows `module_function`, and puts `class ::Name` at the top level.
 - Needs Ruby 3.4 or later. Ruby 3.2 has reached the end of its life, and 3.3 does in March 2027.
 

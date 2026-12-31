@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # A Ruby file: whether it is strict, what it allows, and its methods.

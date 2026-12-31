@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # One place where the program falls back to dynamic execution, or breaks another rule of strict mode.

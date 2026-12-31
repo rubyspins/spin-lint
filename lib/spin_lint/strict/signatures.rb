@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # What sig/ declares, and whether it declares it dynamic: `untyped`, a union, or a type that holds one. So is a list with nils, and an

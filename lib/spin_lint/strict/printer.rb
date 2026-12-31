@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # Writes a finding: rule, place, code, what happened, where it came from, and what to do.

@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require "json"
 
 module SpinLint
@@ -62,10 +60,12 @@ module SpinLint
     def frozen_literals
       literals = FrozenLiterals.new(@project.ruby)
       literals.fix if @args == ["-a"]
-      missing = literals.missing
       unneeded = literals.unneeded
-      step("frozen literals") { puts "no #{FrozenLiterals::COMMENT} in #{missing.join(", ")}" } if missing.any?
-      report("frozen literals") { puts "only shipped files need the comment, -a removes it: #{unneeded.join(", ")}" } if unneeded.any?
+      return unless unneeded.any?
+
+      report("frozen literals") do
+        puts "Ruby freezes them with --enable-frozen-string-literal, -a removes the comment: #{unneeded.join(", ")}"
+      end
     end
 
     def external(tool, files, *flags, label: tool)

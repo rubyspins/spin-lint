@@ -60,26 +60,17 @@ class SpinLintTest < Minitest::Test
     end
   end
 
-  def test_only_shipped_files_need_the_frozen_literal_comment
+  def test_no_file_needs_the_frozen_literal_comment
     in_gem do
+      File.write("exe/run", "#!/usr/bin/env ruby\n#{HEAD}puts 1\n")
       out, status = run_lint
 
-      assert_equal 1, status
-      assert_match(%r{no # frozen_string_literal: true in exe/run, lib/bare\.rb$}, out)
-      assert_match(%r{-a removes it: test/sample_test\.rb$}, out)
+      assert_equal 0, status, out
+      assert_match(%r{-a removes the comment: .*exe/run.*test/sample_test\.rb}, out)
       assert_equal 0, run_lint("-a").last
-      assert_equal "#!/usr/bin/env ruby\n#{HEAD}puts 1\n", File.read("exe/run")
-      assert_equal "#{HEAD}puts 1\n", File.read("lib/bare.rb")
+      assert_equal "#!/usr/bin/env ruby\nputs 1\n", File.read("exe/run")
       assert_equal "puts 1\n", File.read("test/sample_test.rb")
       refute_includes run_lint.first, "frozen literals"
-    end
-  end
-
-  def test_the_comment_does_not_fail_a_file_that_is_not_shipped
-    in_gem do
-      File.delete("exe/run", "lib/bare.rb")
-
-      assert_equal 0, run_lint.last
     end
   end
 
@@ -213,7 +204,7 @@ class SpinLintTest < Minitest::Test
     end
   end
 
-  # Ships lib/ and exe/. Two files lack the comment, and the test has one it doesn't need.
+  # Ships lib/ and exe/. lib/sample.rb and the test have the comment.
   def in_gem
     in_project("") do
       %w[exe test].each { |dir| Dir.mkdir(dir) }

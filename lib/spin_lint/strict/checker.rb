@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # Applies the rules of strict mode to a project's files, with what the compiler inferred for each entry.

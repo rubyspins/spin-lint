@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 module SpinLint
   module Strict
     # Whether a value comes from something that sig/ declares dynamic. The compiler doesn't say, so it is followed in the source, inside
