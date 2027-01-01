@@ -7,7 +7,7 @@ require_relative "../lib/spin_lint/strict"
 # Needs a compiler: SPINEL, or spinel on PATH.
 class SpinStrictTest < Minitest::Test
   EXE = File.expand_path("../exe/spin-strict", __dir__)
-  HEAD = "# frozen_string_literal: true\n# strict: true\n\n".freeze
+  HEAD = "# strict: true\n\n".freeze
   TWICE = "module Sample\n  def self.twice(x) = x + x\nend\n".freeze
   MIXED = "puts Sample.twice(1)\nputs Sample.twice(1.5)\n".freeze
   ONE = "puts Sample.twice(1)\n".freeze
@@ -51,7 +51,7 @@ class SpinStrictTest < Minitest::Test
   def test_a_file_without_the_comment_is_left_alone = assert_passes(check(TWICE, LOOSE, MIXED), "0 strict files")
 
   def test_two_types_are_refused_with_code_reasons_and_advice
-    assert_refused(check(HEAD + TWICE, LOOSE, MIXED), "lib/sample.rb:5: error [strict/widened-parameter]",
+    assert_refused(check(HEAD + TWICE, LOOSE, MIXED), "lib/sample.rb:4: error [strict/widened-parameter]",
       "  def self.twice(x) = x + x\n                 ^\n", "app.rb:2", "app.rb:3", "passed Float", "Different types meet here.", "strict/dynamic-call")
   end
 
@@ -223,7 +223,7 @@ class SpinStrictTest < Minitest::Test
       project(HEAD + code, sig, "puts Sample.show\n") do
         File.write("app.rb", "require \"rows\"\n#{File.read("app.rb")}")
         out, status = Open3.capture2e(EXE, "app.rb", "--", "-I", library)
-        assert_refused([status.exitstatus, out], "It is already dynamic in the library. Convert it at lib/sample.rb:5")
+        assert_refused([status.exitstatus, out], "It is already dynamic in the library. Convert it at lib/sample.rb:4")
       end
     end
   end
@@ -258,7 +258,7 @@ class SpinStrictTest < Minitest::Test
     code = HEAD + TWICE.sub(/^end/, "  def self.idle(x) = x.to_s\nend")
     sig = INTEGER.sub(/^end/, "  def self.idle: (Integer x) -> String\nend")
     assert_passes(check(code, sig, ONE), "1 methods were not checked")
-    assert_includes check(code, sig, ONE, "--report").last, "lib/sample.rb:6: Sample.idle"
+    assert_includes check(code, sig, ONE, "--report").last, "lib/sample.rb:5: Sample.idle"
     refute_includes check(code, sig, "#{ONE}puts Sample.idle(1)\n").last, "not checked"
   end
 

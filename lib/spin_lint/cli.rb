@@ -60,11 +60,11 @@ module SpinLint
     def frozen_literals
       literals = FrozenLiterals.new(@project.ruby)
       literals.fix if @args == ["-a"]
-      unneeded = literals.unneeded
-      return unless unneeded.any?
+      found = literals.found
+      return if found.empty?
 
-      report("frozen literals") do
-        puts "Ruby freezes them with --enable-frozen-string-literal, -a removes the comment: #{unneeded.join(", ")}"
+      step("frozen literals") do
+        puts "run Ruby with --enable-frozen-string-literal instead of the comment, which -a removes: #{found.join(", ")}"
       end
     end
 
