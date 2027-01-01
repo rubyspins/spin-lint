@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A file with `# frozen_string_literal: true` now fails, in apps as well as gems. It was a hint, for gems only. Run Ruby with `--enable-frozen-string-literal`; `spin-lint -a` removes the comments. `examples/` and `templates/` are still left alone.
 - `spin-strict` reads two new notes of the compiler, when Spinel gives them: which type a signature declared, and which methods were not compiled. An unused method that yields no longer passes for a checked one.
 - `spin-lint -a` works on files with non-ASCII text when no locale is set.
 - `spin-strict` asks for signatures of aliases and of the readers of a `Struct` or `Data`, knows `module_function`, and puts `class ::Name` at the top level.

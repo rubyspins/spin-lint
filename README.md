@@ -30,7 +30,7 @@ bundle exec spin-lint --todo   # accept what is left for now
 | Linter | Checks | Needs |
 | --- | --- | --- |
 | RuboCop, reek | Ruby | nothing |
-| frozen literals | that no Ruby file has `# frozen_string_literal: true`; a hint only | a gemspec |
+| frozen literals | that no Ruby file has `# frozen_string_literal: true` | nothing |
 | flay, debride | duplication and unused methods; hints only | nothing |
 | shellcheck | shell scripts | `shellcheck` |
 | actionlint | `.github/workflows` | `actionlint` |
@@ -94,7 +94,7 @@ module Users
 end
 ```
 
-String literals are frozen, as Spinel compiles them. For the same on CRuby, run it with `--enable-frozen-string-literal`, not with a comment in each file: `spin-lint -a` removes those from a gem. `examples/` and `templates/` are left alone.
+String literals are frozen, as Spinel compiles them. For the same on CRuby, run it with `--enable-frozen-string-literal`, not with a comment in each file: `spin-lint` refuses those, and `-a` removes them. `examples/` and `templates/` are left alone.
 
 Double quotes, 150 columns, no trailing commas, parentheses as you like. Methods have up to 15 lines. The rest is in [config/rubocop.yml](config/rubocop.yml).
 

@@ -56,17 +56,18 @@ class SpinLintTest < Minitest::Test
       _, status = run_lint("-a")
 
       assert_equal 0, status
-      assert_equal "#{HEAD}NAME = \"sample\"\n", File.read("lib/sample.rb")
+      assert_equal "NAME = \"sample\"\n", File.read("lib/sample.rb")
     end
   end
 
-  def test_no_file_needs_the_frozen_literal_comment
+  def test_refuses_the_frozen_literal_comment
     in_gem do
       File.write("exe/run", "#!/usr/bin/env ruby\n#{HEAD}puts 1\n")
       out, status = run_lint
 
-      assert_equal 0, status, out
-      assert_match(%r{-a removes the comment: .*exe/run.*test/sample_test\.rb}, out)
+      assert_equal 1, status, out
+      assert_match(%r{-a removes: .*exe/run.*test/sample_test\.rb}, out)
+      assert_includes out, "failed: frozen literals"
       assert_equal 0, run_lint("-a").last
       assert_equal "#!/usr/bin/env ruby\nputs 1\n", File.read("exe/run")
       assert_equal "puts 1\n", File.read("test/sample_test.rb")
@@ -97,11 +98,13 @@ class SpinLintTest < Minitest::Test
     end
   end
 
-  def test_an_app_needs_no_comment
+  def test_refuses_it_in_an_app_too
     in_project("") do
-      File.write("lib/bare.rb", "puts 1\n")
-
       assert_equal 0, run_lint.last
+      File.write("lib/commented.rb", "#{HEAD}puts 1\n")
+
+      assert_equal [1, 0], [run_lint.last, run_lint("-a").last]
+      assert_equal "puts 1\n", File.read("lib/commented.rb")
     end
   end
 
@@ -110,7 +113,7 @@ class SpinLintTest < Minitest::Test
     in_project(code) do
       run_lint("-a")
 
-      assert_equal HEAD + code, File.read("lib/sample.rb")
+      assert_equal code, File.read("lib/sample.rb")
     end
   end
 
@@ -124,7 +127,7 @@ class SpinLintTest < Minitest::Test
 
       assert_equal [1, 0], [before, after], out
       assert_includes File.read(".reek_todo.yml"), "Sample#pick"
-      File.write("lib/other.rb", HEAD + smelly.sub("Sample", "Other"))
+      File.write("lib/other.rb", smelly.sub("Sample", "Other"))
 
       assert_equal 1, run_lint.last
     end
@@ -206,7 +209,7 @@ class SpinLintTest < Minitest::Test
       Dir.chdir(dir) do
         system("git", "init", "-q")
         Dir.mkdir("lib")
-        File.write("lib/sample.rb", HEAD + (code.empty? ? "puts 1\n" : code))
+        File.write("lib/sample.rb", code.empty? ? "puts 1\n" : code)
         File.write(".rubocop.yml", "inherit_from: #{ROOT}/config/rubocop.yml\n")
         File.write(".ruby-version", "4.0\n")
         yield
@@ -214,7 +217,7 @@ class SpinLintTest < Minitest::Test
     end
   end
 
-  # Ships lib/ and exe/. lib/sample.rb and the test have the comment.
+  # Ships lib/ and exe/. The test has the comment.
   def in_gem
     in_project("") do
       %w[exe test].each { |dir| Dir.mkdir(dir) }
